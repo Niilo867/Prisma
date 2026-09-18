@@ -1,0 +1,76 @@
+@import './tokens.css';
+
+/* Reset, nur so viel wie nötig */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  /* Kein Pull-to-Refresh, kein Gummiband, keine Browser-Gesten auf dem Feld */
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* App-Rahmen: HUD als DOM über dem Canvas, Canvas zentriert und letterboxed.
+   Das Spielfeld ist 3:4 und füllt ein Handy nicht randlos aus — der Rest ist
+   ruhiger Hintergrund, siehe DECISIONS.md. */
+#app {
+  display: grid;
+  grid-template-rows: var(--hud-height) 1fr;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+#stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--space-2);
+}
+
+#game {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  /* 600x800 logisch; contain hält das Seitenverhältnis auf jedem Gerät */
+  aspect-ratio: 600 / 800;
+  object-fit: contain;
+  background: var(--play-bg);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 720px) {
+  #stage {
+    padding: var(--space-5);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

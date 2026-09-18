@@ -1,0 +1,91 @@
+# Entscheidungen
+
+Plan (Produkt-Spezifikation) und Design-Übergabe (`.claude/Claude Design System PRISMA`)
+widersprachen sich in neun Werten. Hier steht, was gilt und warum.
+Die Design-Übergabe bleibt unverändert; verbindlich sind `src/config.ts` und
+`src/styles/tokens.css`.
+
+**Grundregel:** Geometrie nach Plan, Visuelles nach Design.
+Der Plan ist bei Maßen intern konsistent (10 × 51 + 9 × 6 + 2 × 18 = 600), das Design
+rechnet mit responsiven Größen und zwei Gerätevarianten — das widerspricht der festen
+logischen Auflösung, die genau verhindern soll, dass es zwei Geometrien gibt.
+
+## Name
+
+**PRISMA.** `tokens.json` trägt noch `$name: "BLOCKADE"`; das ist überholt.
+
+## Aufgelöste Widersprüche
+
+| Wert                       | Gilt                       | Verworfen           | Grund                                                     |
+| -------------------------- | -------------------------- | ------------------- | --------------------------------------------------------- |
+| Blockgröße                 | 51 × 20 fix                | 72 × 28 / 54 × 22   | passt exakt in 600 px; 72 px ergäbe bei 10 Spalten 810 px |
+| Ball                       | Radius 8 (⌀ 16)            | ⌀ 12 / 10           | eine Geometrie für alle Geräte                            |
+| Paddle                     | 100 × 14, breit 150        | 120 × 14, breit 180 | dito                                                      |
+| Punkte                     | 50 / 100 / 150 je HP-Stufe | 10 pro HP           | Entscheidung für das Design                               |
+| Laser-Dauer                | 8 s                        | 10 s                | Design-Tokens, gleiche Quelle wie die Punkte              |
+| Kapsel-Fallgeschwindigkeit | 140 px/s                   | 160 px/s            | dito                                                      |
+| Power-ups                  | **fünf**                   | vier                | Extraleben (Plan) _und_ Slow Motion (Design)              |
+
+## Layout: 3:4 füllt kein Handy
+
+600 × 800 ist 0,75, ein Handy nutzbar rund 0,59. Randlos geht nicht, ohne die
+Level-Layouts zu brechen. Deshalb: **HUD als DOM über dem Canvas** (`--hud-height: 64px`),
+Canvas zentriert und letterboxed, der Rest ist ruhiger Hintergrund. Zusammen ergibt das
+600 × 864 ≈ 0,69 und liegt damit deutlich näher am Gerät.
+
+## Slow Motion (neu, im Plan nicht spezifiziert)
+
+Grün `#34A853`, 10 s, Icon `powerup-slow.svg`. Setzt das Tempo **aller** Bälle auf 65 %,
+Übergang 300 ms in beide Richtungen. Kapsel-Fallgeschwindigkeit und Laser bleiben
+unberührt, Punkte ebenfalls.
+
+## Extraleben (fünftes Power-up)
+
+Icon `heart.svg`. Farbe: kein Markenton, sondern `--text` (neutral 900 / 200) mit
+invertiertem Icon. Die vier Markenfarben sind vom Design schon belegt
+(wide blau, laser rot, multi gelb, slow grün), und zwei Blautöne wären nicht
+unterscheidbar. Die Herzform trägt die Erkennbarkeit. Bei vollen 5 Leben verfällt der
+Pickup nicht, sondern gibt **500 Punkte**. Gewicht 10 gegen 21–25 der anderen, also
+bewusst selten.
+
+## Barrierefreiheit: HP zusätzlich als Muster
+
+Das Design kodiert HP über Hue (blau / gelb / rot) und setzt `border: none`. Rot und Gelb
+sind bei Deuteranopie und Protanopie kaum trennbar — das betrifft direkt HP 2 gegen HP 3.
+Deshalb zusätzlich **0 / 1 / 2 Punkte im Block**, die bei Treffern mitverschwinden. Damit
+ist die HP auch ohne Farbwahrnehmung ablesbar (Plan 1.2 gefordert, Design nicht geliefert).
+
+## Laser feuert automatisch
+
+Klick und Tap bewegen das Paddle. Wären sie auch der Feuerknopf, würde jedes
+Nachjustieren des Fingers schießen. Solange der Laser aktiv ist, feuert er selbst im
+350-ms-Cooldown (`LASER.autoFire`). Leertaste bleibt als expliziter Auslöser erhalten,
+Klick und Tap starten nur den Ball im Zustand `Ready`.
+
+## Multiball und Leben
+
+- Ein verlorener Ball kostet **kein** Leben, solange noch einer im Spiel ist. Erst wenn
+  der letzte Ball unten durchgeht, geht ein Leben verloren.
+- Multiball spawnt zwei Bälle, ± 25° versetzt, ausgehend vom Ball, der dem Paddle am
+  nächsten ist (deterministischer Tiebreak über den Index). Obergrenze 8 Bälle.
+
+## Combo bei mehreren Bällen
+
+Ein **globaler** Multiplikator, nicht einer pro Ball: +1 pro zerstörtem Block ohne
+Paddle-Kontakt, Reset bei Paddle-Kontakt eines beliebigen Balls, Bereich × 1 bis × 5.
+Pro Ball wäre die Buchhaltung im HUD nicht darstellbar.
+
+## Dark Mode
+
+`tokens.css` definierte Dark nur unter `[data-theme="dark"]`, der Kopfkommentar behauptete
+zusätzlich `prefers-color-scheme` — das griff nie. Jetzt setzt ein Inline-Bootstrap in
+`index.html` das Attribut vor dem ersten Paint aus gespeicherter Einstellung oder
+`matchMedia`. Die App-Einstellung kann das Systemthema damit überschreiben.
+
+## Offen (Balancing, keine Blocker)
+
+- **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.
+  Die Grenze bleibt als Sicherheitsnetz (Slow-Motion-Rücksetzung, künftiges Tuning). Wenn
+  Level 10 schneller sein soll, ist `speedPerLevel` = 1,06 der Hebel (≈ 709 px/s).
+- **12 % Drop-Chance** ergibt bei ~55 Blöcken rund 6–7 Kapseln pro Level. Nach dem ersten
+  spielbaren Level (M3) prüfen, ob das zu viel ist.
