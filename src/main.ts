@@ -6,16 +6,12 @@ import { InputState } from './input/input-state';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import { attachTouch } from './input/touch';
-import level01 from './levels/level-01.json';
-import type { LevelDefinition } from './levels/schema';
+import { ALL_LEVELS } from './levels';
 import { createSurface } from './render/canvas';
 import { createHud } from './render/hud';
 import { renderFrame } from './render/renderer';
 import { watchTheme } from './render/theme';
 import { createOverlays } from './ui/overlays';
-
-/** Die restlichen neun Level folgen in M4, dann mit Schema-Validierung. */
-const LEVEL_LIST: readonly LevelDefinition[] = [level01];
 
 /**
  * Kompositionswurzel. Hier — und nur hier — treffen Browser-APIs
@@ -34,7 +30,7 @@ function boot(): void {
   const surface = createSurface(canvas, stage);
   const theme = watchTheme();
   const input = new InputState();
-  const game = new Game(LEVEL_LIST);
+  const game = new Game(ALL_LEVELS);
   const hud = createHud(header);
   const overlays = createOverlays(stage);
   const clock = new FixedTimestepClock();

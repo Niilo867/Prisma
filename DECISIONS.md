@@ -148,6 +148,25 @@ Treffer auf einen Block mit HP 2 oder 3 geben nichts; die volle Punktzahl der St
 erst beim Zerstoeren, multipliziert mit der Combo zu diesem Zeitpunkt. Das ist im Test
 festgehalten: die Summe der Ereignis-Punkte muss dem Score entsprechen.
 
+## Leveldesign: Pensum statt Blockzahl
+
+Die zehn Level sind nach der Trefferzahl gestaffelt, nicht nach der Blockzahl — ein
+Level mit 34 Bloecken aus HP-3-Steinen ist mehr Arbeit als eines mit 60 aus HP-1.
+Kurve: 38, 42, 44, 76, 90, 70, 72, 100, 128, 162. HP 2 kommt ab Level 4, HP 3 ab
+Level 6 (Plan 1.5). Die Reihenfolge 6 bis 8 wurde getauscht, weil Baender mit 100
+Treffern sonst vor Pyramide und Wabe gestanden haette.
+
+Jede Reihe eines Levels hat genau zehn Eintraege, auch wenn sie ueberwiegend leer ist.
+Eine kuerzere Reihe ist fast immer ein vergessenes Komma, kein Entwurf — der Parser
+lehnt sie mit Reihe und Spalte im Fehlertext ab.
+
+## Loesbarkeit wird gespielt, nicht behauptet
+
+Der Test spielt alle zehn Level in Folge mit dem automatischen Spieler aus
+`tests/helpers/auto-play.ts` durch (rund 0,5 s fuer alle zehn). Dessen Versatz bleibt
+unter der halben Paddle-Breite, er faengt also jeden Ball: ein verlorenes Leben im Test
+ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesichert.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.

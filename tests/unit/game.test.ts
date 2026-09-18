@@ -6,6 +6,7 @@ import type { Ball } from '../../src/entities/ball';
 import { isAlive } from '../../src/entities/brick';
 import type { InputSnapshot } from '../../src/input/input-state';
 import type { LevelDefinition } from '../../src/levels/schema';
+import { playCurrentLevel } from '../helpers/auto-play';
 import level01 from '../../src/levels/level-01.json';
 
 const STEP = 1 / 120;
@@ -267,49 +268,20 @@ describe('Levelwechsel', () => {
 });
 
 describe('ein Level komplett durchspielen', () => {
-  it('räumt Level 1 ab, ohne dass die Punkte auseinanderlaufen', () => {
+  it('raeumt Level 1 ab, ohne dass die Punkte auseinanderlaufen', () => {
     const game = startedGame([level01]);
-    const rng = createRng(20260918);
+    const result = playCurrentLevel(game, createRng(20260918), STEP);
 
-    let expectedScore = 0;
-    let destroyed = 0;
-    let steps = 0;
-    // Versetzt den Aufprallpunkt auf dem Paddle, damit der Ball nicht senkrecht
-    // in einer Spalte gefangen bleibt.
-    let jitter = 0;
-    let wasFalling = false;
-
-    while (game.machine.state !== 'levelComplete' && steps < 400_000) {
-      const ball = game.balls[0];
-      if (!ball) throw new Error('kein Ball');
-
-      const falling = ball.vy > 0;
-      if (falling && !wasFalling) {
-        jitter = rng.range(-PADDLE.width * 0.42, PADDLE.width * 0.42);
-      }
-      wasFalling = falling;
-
-      const targetX = Math.min(Math.max(ball.x + jitter, 0), FIELD.width);
-      game.handleInput(snapshot({ targetX, launch: game.machine.state === 'ready' }));
-
-      const events = game.step(STEP);
-      for (const brick of events.bricksDestroyed) {
-        expectedScore += brick.points;
-        destroyed++;
-      }
-      steps++;
-    }
-
-    expect(game.machine.state).toBe('levelComplete');
-    expect(destroyed).toBe(38);
+    expect(result.outcome).toBe('levelComplete');
+    expect(result.destroyed).toBe(38);
     expect(game.bricks.every((brick) => !isAlive(brick))).toBe(true);
-    // Die Punkte stammen ausschliesslich aus zerstörten Blöcken.
-    expect(game.score.score).toBe(expectedScore);
-    // Untergrenze: 38 Blöcke à 50 Punkte, ohne jede Combo.
+    // Die Punkte stammen ausschliesslich aus zerstoerten Bloecken.
+    expect(game.score.score).toBe(result.points);
+    // Untergrenze: 38 Bloecke à 50 Punkte, ohne jede Combo.
     expect(game.score.score).toBeGreaterThanOrEqual(38 * 50);
-    // Obergrenze: alle Blöcke mit dem höchsten Multiplikator.
+    // Obergrenze: alle Bloecke mit dem hoechsten Multiplikator.
     expect(game.score.score).toBeLessThanOrEqual(38 * 50 * SCORING.comboMax);
-    expect(game.score.lives).toBeGreaterThan(0);
+    expect(result.livesLost).toBe(0);
   });
 });
 
