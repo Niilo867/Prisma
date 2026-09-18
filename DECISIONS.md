@@ -111,6 +111,30 @@ zusätzlich `prefers-color-scheme` — das griff nie. Jetzt setzt ein Inline-Boo
 `index.html` das Attribut vor dem ersten Paint aus gespeicherter Einstellung oder
 `matchMedia`. Die App-Einstellung kann das Systemthema damit überschreiben.
 
+## Kollision: gleichzeitige Kontakte werden addiert
+
+"Bei mehreren Treffern im selben Schritt zaehlt der frueheste" ist umgesetzt, laesst aber
+den Gleichstand offen. Trifft der Ball genau die Fuge zwischen zwei Bloecken, beruehrt er
+beide Ecken im selben Moment. Wuerde nur einer gewinnen, prallte er willkuerlich zur
+Seite ab. Stattdessen werden die Normalen aller gleichzeitigen Kontakte addiert und
+normalisiert: der Ball kommt gerade zurueck, und **beide** Bloecke nehmen Schaden. Die
+Grenze fuer "gleichzeitig" liegt bei 1e-9 der Schrittdauer.
+
+Der Ball kann nicht durch die Fuge: 6 px Abstand gegen 16 px Balldurchmesser.
+
+## Ecken sind Viertelkreise, nicht rechte Winkel
+
+Der Sweep blaest den Block um den Ballradius auf (Minkowski-Summe). Damit werden Ecken
+ohne Zusatzarbeit rechtwinklig — der Ball prallte an einer Ecke ab, als waere sie eine
+Flaeche. Liegt der Eintrittspunkt in der Eckzone, loest `sweepCircleCorner` deshalb einen
+Strahl-Kreis-Schnitt und liefert die echte diagonale Normale.
+
+## Rest eines Schritts verfaellt nach vier Kontakten
+
+`MAX_RESOLUTIONS = 4`. Bleibt danach Bewegung uebrig, wird sie verworfen: der Ball kommt
+minimal zu kurz, statt ungeprueft durch Geometrie zu rutschen. Bei 6 px Schrittweite ist
+mehr als ein Kontakt pro Schritt ohnehin selten.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.

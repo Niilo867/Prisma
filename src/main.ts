@@ -1,11 +1,13 @@
 import './styles/base.css';
-import { FIELD, GRID_WIDTH } from './config';
+import { FIELD, GRID_WIDTH, LEVELS } from './config';
 import { FixedTimestepClock } from './core/loop';
+import { createBall, dockBall, launchBall, speedForLevel } from './entities/ball';
 import { createPaddle, updatePaddle } from './entities/paddle';
 import { InputState } from './input/input-state';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import { attachTouch } from './input/touch';
+import { stepBall } from './systems/physics';
 import { createSurface } from './render/canvas';
 import { renderFrame } from './render/renderer';
 import { watchTheme } from './render/theme';
@@ -27,6 +29,7 @@ function boot(): void {
   const theme = watchTheme();
   const input = new InputState();
   const paddle = createPaddle();
+  const ball = createBall(paddle.x, speedForLevel(LEVELS.first));
   const clock = new FixedTimestepClock();
 
   attachKeyboard(window, input);
@@ -60,10 +63,19 @@ function boot(): void {
     if (running) {
       for (let step = 0; step < timing.steps; step++) {
         updatePaddle(paddle, snapshot, clock.stepSeconds);
+
+        // Zustandsmaschine, Leben und Bloecke folgen in M3. Bis dahin startet der
+        // Ball auf Eingabe und wird nach einem Verlust wieder aufgelegt.
+        if (ball.docked) {
+          dockBall(ball, paddle.x);
+          if (snapshot.launch) launchBall(ball);
+        } else if (stepBall(ball, clock.stepSeconds, { paddle, bricks: [] }).lost) {
+          dockBall(ball, paddle.x);
+        }
       }
     }
 
-    renderFrame(surface, theme.palette, { paddle });
+    renderFrame(surface, theme.palette, { paddle, balls: [ball] });
     input.endFrame();
     requestAnimationFrame(frame);
   };

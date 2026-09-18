@@ -1,4 +1,5 @@
-import { FIELD, PADDLE } from '../config';
+import { BALL, FIELD, PADDLE } from '../config';
+import type { Ball } from '../entities/ball';
 import { paddleLeft, type Paddle } from '../entities/paddle';
 import type { Palette } from './theme';
 import type { Surface } from './canvas';
@@ -8,6 +9,7 @@ const WALL_WIDTH = 2;
 
 export interface Scene {
   readonly paddle: Paddle;
+  readonly balls: readonly Ball[];
 }
 
 export function renderFrame(surface: Surface, palette: Palette, scene: Scene): void {
@@ -30,4 +32,12 @@ export function renderFrame(surface: Surface, palette: Palette, scene: Scene): v
   ctx.beginPath();
   ctx.roundRect(paddleLeft(paddle), PADDLE.y, paddle.width, PADDLE.height, PADDLE.radius);
   ctx.fill();
+
+  // Ball-Trail und Partikel folgen in M6 mit der Design-Integration.
+  ctx.fillStyle = palette['--ball'];
+  for (const ball of scene.balls) {
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, BALL.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
