@@ -4,6 +4,18 @@
  */
 
 const PALETTE_VARS = [
+  '--color-blue-500',
+  '--color-blue-300',
+  '--color-blue-700',
+  '--color-yellow-500',
+  '--color-yellow-300',
+  '--color-yellow-700',
+  '--color-red-500',
+  '--color-red-300',
+  '--color-red-700',
+  '--color-green-500',
+  '--brick-marker',
+  '--brick-flash',
   '--play-bg',
   '--play-wall',
   '--paddle',

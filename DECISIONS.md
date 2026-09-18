@@ -135,6 +135,19 @@ Strahl-Kreis-Schnitt und liefert die echte diagonale Normale.
 minimal zu kurz, statt ungeprueft durch Geometrie zu rutschen. Bei 6 px Schrittweite ist
 mehr als ein Kontakt pro Schritt ohnehin selten.
 
+## Kein "gewonnen"-Zustand in der Maschine
+
+Die Zustandsmaschine aus dem Plan endet bei `GameOver`. Nach dem letzten Level endet das
+Spiel deshalb auf demselben Bildschirm, nur anders beschriftet: `Game.won` steuert
+"Alle Level geschafft" gegen "Game Over". Ein eigener Zustand haette dieselben Uebergaenge
+und dieselbe Highscore-Eingabe (M7) bekommen.
+
+## Punkte kommen ausschliesslich aus zerstoerten Bloecken
+
+Treffer auf einen Block mit HP 2 oder 3 geben nichts; die volle Punktzahl der Stufe fliesst
+erst beim Zerstoeren, multipliziert mit der Combo zu diesem Zeitpunkt. Das ist im Test
+festgehalten: die Summe der Ereignis-Punkte muss dem Score entsprechen.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.

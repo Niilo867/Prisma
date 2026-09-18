@@ -60,6 +60,10 @@
   --scrim: rgba(32, 33, 36, 0.62);
 
   /* Spielfeld */
+  /* Ergaenzung zur Design-Uebergabe: HP-Punkte im Block als Redundanz zur Farbe
+     (siehe DECISIONS.md) und der Treffer-Flash aus tokens.json. */
+  --brick-marker: rgba(255, 255, 255, 0.82);
+  --brick-flash: #ffffff;
   --play-bg: var(--color-neutral-100);
   --play-wall: var(--color-neutral-300);
   --ball: var(--color-neutral-900);
@@ -155,6 +159,7 @@
   --success: var(--color-green-300);
   --scrim: rgba(23, 24, 26, 0.72);
 
+  --brick-marker: rgba(23, 24, 26, 0.72);
   --play-bg: var(--color-neutral-950);
   --play-wall: var(--color-neutral-800);
   --ball: var(--color-neutral-100);

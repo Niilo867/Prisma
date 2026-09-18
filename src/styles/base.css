@@ -78,3 +78,87 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---- HUD ---- */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 var(--space-2);
+}
+
+.hud__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hud__label {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-caption);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.hud__value {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+/* Punkte stehen mittig und dürfen am meisten Platz haben. */
+.hud__item:nth-child(2) {
+  align-items: center;
+  flex: 1;
+}
+
+.hud__item:nth-child(2) .hud__value {
+  font-size: var(--text-score);
+  line-height: var(--leading-score);
+  letter-spacing: var(--tracking-score);
+}
+
+.hud__item:nth-child(3) {
+  align-items: flex-end;
+}
+
+/* ---- Overlays ---- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  border-radius: var(--radius-card);
+  z-index: var(--z-overlay);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay__card {
+  max-width: 80%;
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.overlay__card h2 {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  letter-spacing: var(--tracking-h1);
+  font-weight: var(--weight-semibold);
+}
+
+.overlay__card p {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+}

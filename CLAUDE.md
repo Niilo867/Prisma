@@ -20,7 +20,7 @@ Feste logische Auflösung 600 × 800, Hochformat, Desktop und Mobile gleichwerti
 
 ```
 src/
-  core/        loop.ts, state-machine.ts, rng.ts, events.ts
+  core/        loop.ts, state-machine.ts, game.ts, rng.ts
   entities/    ball.ts, paddle.ts, brick.ts, powerup.ts, bullet.ts
   systems/     physics.ts, collision.ts, powerups.ts, scoring.ts
   input/       keyboard.ts, pointer.ts, touch.ts, input-state.ts
@@ -53,6 +53,13 @@ tests/e2e/     Playwright (ab M8)
   `prefers-color-scheme` — so kann die App-Einstellung das Systemthema überschreiben.
 - **HUD ist DOM, nicht Canvas.** Es liegt über dem Spielfeld; das Canvas bleibt reines
   Spielfeld.
+- **`core/game.ts` ist die Spielsitzung** und im Plan nicht vorgesehen: die Zustandsmaschine
+  hält keine Daten, also braucht es einen Ort, an dem Blöcke, Bälle, Punkte und Regeln
+  zusammenkommen. Er ist frei von Browser-APIs, deshalb lässt sich ein ganzes Level in
+  einem Unit-Test durchspielen. `core/events.ts` aus dem Plan entfällt: `step()` gibt die
+  Ereignisse eines Schritts direkt zurück, ein Bus wäre ohne Nutzen.
+- **Aufrufreihenfolge pro Frame:** einmal `game.handleInput(snapshot)`, dann `game.step(dt)`
+  je fälligem Physikschritt. Flanken wie Pause dürfen nur einmal pro Frame wirken.
 
 ## Verbindliche Entscheidungen
 
