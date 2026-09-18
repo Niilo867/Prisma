@@ -1,0 +1,55 @@
+/**
+ * Liest die Farben aus den Design-Tokens. Der Renderer kennt keine Hex-Werte:
+ * einzige Quelle ist tokens.css.
+ */
+
+const PALETTE_VARS = [
+  '--play-bg',
+  '--play-wall',
+  '--paddle',
+  '--ball',
+  '--ball-trail',
+  '--text',
+  '--text-faint',
+  '--accent',
+  '--danger',
+  '--warning',
+  '--success',
+] as const;
+
+export type PaletteVar = (typeof PALETTE_VARS)[number];
+export type Palette = Readonly<Record<PaletteVar, string>>;
+
+export interface ThemeWatcher {
+  readonly palette: Palette;
+  dispose(): void;
+}
+
+function read(root: HTMLElement): Palette {
+  const styles = getComputedStyle(root);
+  const entries = PALETTE_VARS.map((name) => [name, styles.getPropertyValue(name).trim()] as const);
+  return Object.fromEntries(entries) as Palette;
+}
+
+/**
+ * Hält die Palette aktuell, wenn sich `data-theme` ändert. `palette` ist ein
+ * Proxy-freies Objekt, das bei jedem Themenwechsel ersetzt wird — deshalb greift
+ * der Renderer über den Watcher zu, nicht auf eine Kopie.
+ */
+export function watchTheme(root: HTMLElement = document.documentElement): ThemeWatcher {
+  let current = read(root);
+
+  const observer = new MutationObserver(() => {
+    current = read(root);
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  return {
+    get palette(): Palette {
+      return current;
+    },
+    dispose: () => {
+      observer.disconnect();
+    },
+  };
+}

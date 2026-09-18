@@ -35,8 +35,12 @@ body {
   display: grid;
   grid-template-rows: var(--hud-height) 1fr;
   height: 100%;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  /* Der Abstand sitzt hier, damit #stage exakt den freien Platz misst:
+     render/canvas.ts berechnet daraus die Canvas-Groesse. */
+  padding: calc(env(safe-area-inset-top) + var(--space-2))
+    calc(env(safe-area-inset-right) + var(--space-2))
+    calc(env(safe-area-inset-bottom) + var(--space-2))
+    calc(env(safe-area-inset-left) + var(--space-2));
 }
 
 #stage {
@@ -44,24 +48,24 @@ body {
   display: grid;
   place-items: center;
   min-height: 0;
-  padding: var(--space-2);
+  min-width: 0;
 }
 
+/* Breite und Hoehe setzt render/canvas.ts in Pixeln; hier steht nur, wie es
+   aussieht und was gilt, bevor das Skript laeuft. */
 #game {
   display: block;
-  width: auto;
-  height: 100%;
   max-width: 100%;
-  /* 600x800 logisch; contain hält das Seitenverhältnis auf jedem Gerät */
-  aspect-ratio: 600 / 800;
-  object-fit: contain;
+  max-height: 100%;
   background: var(--play-bg);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
+  /* Zeiger-Gesten gehen an das Spiel, nicht an den Browser. */
+  touch-action: none;
 }
 
 @media (min-width: 720px) {
-  #stage {
+  #app {
     padding: var(--space-5);
   }
 }

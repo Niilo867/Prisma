@@ -62,6 +62,25 @@ Nachjustieren des Fingers schießen. Solange der Laser aktiv ist, feuert er selb
 350-ms-Cooldown (`LASER.autoFire`). Leertaste bleibt als expliziter Auslöser erhalten,
 Klick und Tap starten nur den Ball im Zustand `Ready`.
 
+## Touch zieht relativ, Maus absolut
+
+Der Plan sagt "Paddle folgt dem Finger mit Offset, damit das Paddle sichtbar bleibt".
+Ein Y-Versatz hilft dabei nicht: das Paddle sitzt fest auf y = 740, gesteuert wird nur X.
+Umgesetzt ist der Versatz deshalb in X — beim Aufsetzen wird die Differenz zwischen
+Finger und Paddle-Mitte festgehalten und beibehalten. Das Paddle springt nicht unter den
+Finger, und der Finger darf neben oder unter dem Paddle liegen, ohne es zu verdecken.
+Maus und Stift bleiben absolut (Cursor = Paddle-Mitte), wie in 1.6 beschrieben.
+`PADDLE.touchOffsetY` ist damit entfallen.
+
+## Canvas-Groesse kommt aus JavaScript, nicht aus CSS
+
+`aspect-ratio` in CSS kann eine gestauchte Box liefern, wenn Breite und Hoehe
+gleichzeitig begrenzt sind — dann stimmt `getBoundingClientRect` nicht mehr mit dem
+gezeichneten Feld ueberein und die Umrechnung der Zeigerkoordinaten laeuft daneben.
+`render/canvas.ts` rechnet die CSS-Groesse deshalb selbst aus dem freien Platz und
+setzt sie in Pixeln. Der Abstand zum Rand sitzt an `#app`, damit `#stage` exakt den
+verfuegbaren Platz misst.
+
 ## Multiball und Leben
 
 - Ein verlorener Ball kostet **kein** Leben, solange noch einer im Spiel ist. Erst wenn

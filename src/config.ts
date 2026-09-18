@@ -32,8 +32,6 @@ export const PADDLE = {
   keyboardSpeed: 620,
   /** Uebergang normal <-> breit, entspricht --duration-transition. */
   resizeDuration: 0.3,
-  /** Touch: Paddle liegt so weit ueber dem Finger, dass es sichtbar bleibt. */
-  touchOffsetY: 56,
 } as const;
 
 export const BALL = {
