@@ -62,14 +62,24 @@ Nachjustieren des Fingers schießen. Solange der Laser aktiv ist, feuert er selb
 350-ms-Cooldown (`LASER.autoFire`). Leertaste bleibt als expliziter Auslöser erhalten,
 Klick und Tap starten nur den Ball im Zustand `Ready`.
 
-## Touch zieht relativ, Maus absolut
+## Keine Maussteuerung
+
+Abweichend von 1.6 folgt das Paddle **nicht** dem Cursor. Gesteuert wird per Tastatur
+(Pfeiltasten oder A/D) und per Touch. Ein Mausklick oder Stiftkontakt loest nur Aktionen
+aus, also Ballstart und Laser — das ist keine Steuerung und bleibt erhalten, damit das
+Spiel am Desktop ohne Griff zur Leertaste startet.
+
+Folge fuer den Desktop: die Tastatur ist der einzige Weg, das Paddle zu bewegen.
+`PADDLE.keyboardSpeed` (620 px/s) wird damit zum zentralen Spielgefuehl-Wert und
+gehoert nach dem ersten spielbaren Level (M3) noch einmal geprueft.
+
+## Touch zieht relativ
 
 Der Plan sagt "Paddle folgt dem Finger mit Offset, damit das Paddle sichtbar bleibt".
 Ein Y-Versatz hilft dabei nicht: das Paddle sitzt fest auf y = 740, gesteuert wird nur X.
 Umgesetzt ist der Versatz deshalb in X — beim Aufsetzen wird die Differenz zwischen
 Finger und Paddle-Mitte festgehalten und beibehalten. Das Paddle springt nicht unter den
 Finger, und der Finger darf neben oder unter dem Paddle liegen, ohne es zu verdecken.
-Maus und Stift bleiben absolut (Cursor = Paddle-Mitte), wie in 1.6 beschrieben.
 `PADDLE.touchOffsetY` ist damit entfallen.
 
 ## Canvas-Groesse kommt aus JavaScript, nicht aus CSS

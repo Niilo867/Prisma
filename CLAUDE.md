@@ -45,8 +45,9 @@ tests/e2e/     Playwright (ab M8)
   bei Maximaltempo, Ballradius 8) — die Tests zielen deshalb auf Mehrfach- und Eckentreffer.
 - **Determinismus:** Power-up-Drops kommen aus einem seeded RNG (mulberry32), damit Tests
   reproduzierbar sind.
-- **Input:** Maus, Tastatur und Touch schreiben in eine gemeinsame `InputState`. Die
-  Spiellogik kennt keine Geräte.
+- **Input:** Tastatur und Touch schreiben in eine gemeinsame `InputState`. Die Spiellogik
+  kennt keine Geräte. Die Maus steuert das Paddle **nicht** — ein Klick löst nur Ballstart
+  und Laser aus (siehe DECISIONS.md).
 - **Theme:** Dark hängt an `[data-theme="dark"]`. Das Attribut setzt der Inline-Bootstrap in
   `index.html` vor dem ersten Paint aus gespeicherter Einstellung oder
   `prefers-color-scheme` — so kann die App-Einstellung das Systemthema überschreiben.

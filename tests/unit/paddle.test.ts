@@ -10,7 +10,7 @@ import {
 } from '../../src/entities/paddle';
 
 const STEP = 1 / 120;
-const IDLE = { axis: 0, pointerX: null } as const;
+const IDLE = { axis: 0, targetX: null } as const;
 
 describe('Paddle', () => {
   it('startet zentriert und normal breit', () => {
@@ -19,9 +19,9 @@ describe('Paddle', () => {
     expect(paddle.width).toBe(PADDLE.width);
   });
 
-  it('folgt dem Zeiger absolut', () => {
+  it('springt auf ein absolutes Ziel (Touch)', () => {
     const paddle = createPaddle();
-    updatePaddle(paddle, { axis: 0, pointerX: 210 }, STEP);
+    updatePaddle(paddle, { axis: 0, targetX: 210 }, STEP);
     expect(paddle.x).toBe(210);
   });
 
@@ -29,16 +29,16 @@ describe('Paddle', () => {
     const paddle = createPaddle();
     const start = paddle.x;
     // Kurzer Schritt, damit die Wand das Ergebnis nicht begrenzt.
-    updatePaddle(paddle, { axis: 1, pointerX: null }, 0.1);
+    updatePaddle(paddle, { axis: 1, targetX: null }, 0.1);
     expect(paddle.x - start).toBeCloseTo(PADDLE.keyboardSpeed * 0.1, 10);
   });
 
   it('bleibt an beiden Rändern im Feld', () => {
     const paddle = createPaddle();
-    updatePaddle(paddle, { axis: 0, pointerX: -500 }, STEP);
+    updatePaddle(paddle, { axis: 0, targetX: -500 }, STEP);
     expect(paddleLeft(paddle)).toBe(0);
 
-    updatePaddle(paddle, { axis: 0, pointerX: FIELD.width + 500 }, STEP);
+    updatePaddle(paddle, { axis: 0, targetX: FIELD.width + 500 }, STEP);
     expect(paddleRight(paddle)).toBe(FIELD.width);
   });
 
@@ -46,7 +46,7 @@ describe('Paddle', () => {
     const paddle = createPaddle();
     setPaddleWide(paddle, true);
     snapPaddleWidth(paddle);
-    updatePaddle(paddle, { axis: 0, pointerX: FIELD.width + 100 }, STEP);
+    updatePaddle(paddle, { axis: 0, targetX: FIELD.width + 100 }, STEP);
     expect(paddleRight(paddle)).toBe(FIELD.width);
     expect(paddleLeft(paddle)).toBe(FIELD.width - PADDLE.widthWide);
   });
@@ -76,7 +76,7 @@ describe('Paddle', () => {
 
   it('die Breitenanimation schiebt das Paddle nicht aus dem Feld', () => {
     const paddle = createPaddle();
-    updatePaddle(paddle, { axis: 0, pointerX: FIELD.width }, STEP);
+    updatePaddle(paddle, { axis: 0, targetX: FIELD.width }, STEP);
     setPaddleWide(paddle, true);
     for (let i = 0; i < Math.ceil(PADDLE.resizeDuration / STEP); i++) {
       updatePaddle(paddle, IDLE, STEP);

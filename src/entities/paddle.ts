@@ -14,7 +14,8 @@ export interface Paddle {
 /** Nur das, was das Paddle von der Eingabe braucht — entkoppelt von input/. */
 export interface PaddleCommand {
   readonly axis: number;
-  readonly pointerX: number | null;
+  /** Absolutes Ziel der Paddle-Mitte (Touch), oder null wenn die Tastatur führt. */
+  readonly targetX: number | null;
 }
 
 export function createPaddle(): Paddle {
@@ -54,7 +55,7 @@ export function updatePaddle(paddle: Paddle, command: PaddleCommand, dt: number)
     paddle.width = widthFor(paddle.transition);
   }
 
-  if (command.pointerX !== null) paddle.x = command.pointerX;
+  if (command.targetX !== null) paddle.x = command.targetX;
   else paddle.x += command.axis * PADDLE.keyboardSpeed * dt;
 
   const half = paddle.width / 2;

@@ -28,7 +28,7 @@ export const PADDLE = {
   height: 14,
   y: 740,
   radius: 7,
-  /** Tastatursteuerung; Maus und Touch setzen die Position direkt. */
+  /** Tastatursteuerung; Touch setzt die Position direkt. */
   keyboardSpeed: 620,
   /** Uebergang normal <-> breit, entspricht --duration-transition. */
   resizeDuration: 0.3,

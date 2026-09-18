@@ -1,6 +1,9 @@
 /**
- * Gemeinsamer Eingabezustand für Maus, Tastatur und Touch. Die Spiellogik liest
+ * Gemeinsamer Eingabezustand für Tastatur und Touch. Die Spiellogik liest
  * ausschliesslich {@link InputSnapshot} und weiss nicht, welches Gerät dahinter steckt.
+ *
+ * Die Maus steuert das Paddle nicht: gesteuert wird per Tastatur oder Touch.
+ * Ein Mausklick löst nur Aktionen aus (Ballstart, Laser).
  */
 
 export type Axis = -1 | 0 | 1;
@@ -12,7 +15,7 @@ export interface InputSnapshot {
   /** Tastatur-Richtung. */
   readonly axis: Axis;
   /** Ziel-X der Paddle-Mitte in logischen Pixeln, oder null wenn die Tastatur führt. */
-  readonly pointerX: number | null;
+  readonly targetX: number | null;
   /** Ball starten (Zustand Ready) oder Laser auslösen. */
   readonly launch: boolean;
   readonly fire: boolean;
@@ -22,7 +25,7 @@ export interface InputSnapshot {
 export class InputState {
   private left = false;
   private right = false;
-  private pointerX: number | null = null;
+  private targetX: number | null = null;
   /** X-Versatz zwischen Finger und Paddle-Mitte beim Beginn einer Touch-Geste. */
   private dragOffset = 0;
   private pending = new Set<InputAction>();
@@ -31,16 +34,7 @@ export class InputState {
     if (direction === 'left') this.left = pressed;
     else this.right = pressed;
     // Die Tastatur übernimmt die Führung, sobald eine Richtungstaste gedrückt wird.
-    if (pressed) this.pointerX = null;
-  }
-
-  /** Absolute Zeigersteuerung (Maus, Stift): die Paddle-Mitte folgt dem Cursor. */
-  setPointerX(x: number | null): void {
-    this.pointerX = x;
-    if (x !== null) {
-      this.left = false;
-      this.right = false;
-    }
+    if (pressed) this.targetX = null;
   }
 
   /**
@@ -50,11 +44,11 @@ export class InputState {
    */
   beginDrag(touchX: number, paddleX: number): void {
     this.dragOffset = paddleX - touchX;
-    this.setPointerX(paddleX);
+    this.setTargetX(paddleX);
   }
 
   updateDrag(touchX: number): void {
-    this.setPointerX(touchX + this.dragOffset);
+    this.setTargetX(touchX + this.dragOffset);
   }
 
   trigger(action: InputAction): void {
@@ -68,7 +62,7 @@ export class InputState {
 
     return {
       axis,
-      pointerX: this.pointerX,
+      targetX: this.targetX,
       launch: this.pending.has('launch'),
       fire: this.pending.has('fire'),
       pause: this.pending.has('pause'),
@@ -85,5 +79,12 @@ export class InputState {
     this.left = false;
     this.right = false;
     this.pending.clear();
+  }
+
+  /** Touch führt: Richtungstasten geben die Führung ab. */
+  private setTargetX(x: number): void {
+    this.targetX = x;
+    this.left = false;
+    this.right = false;
   }
 }

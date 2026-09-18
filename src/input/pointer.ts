@@ -2,28 +2,22 @@ import type { InputState } from './input-state';
 import type { Surface } from '../render/canvas';
 
 /**
- * Maus und Stift: absolute Steuerung, die Paddle-Mitte folgt dem Cursor.
- * Touch läuft über {@link attachTouch}, weil es relativ gezogen wird.
+ * Maus und Stift lösen nur Aktionen aus — Ballstart und Laser. Gesteuert wird das
+ * Paddle per Tastatur oder Touch, nicht per Cursor (siehe DECISIONS.md).
+ * Touch läuft über {@link attachTouch}, weil es das Paddle relativ zieht.
  */
 export function attachPointer(surface: Surface, state: InputState): () => void {
   const canvas = surface.canvas;
 
-  const onMove = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch') return;
-    state.setPointerX(surface.toLogicalX(event.clientX));
-  };
-
   const onDown = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') return;
-    state.setPointerX(surface.toLogicalX(event.clientX));
     state.trigger('launch');
+    state.trigger('fire');
     event.preventDefault();
   };
 
-  canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   return () => {
-    canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerdown', onDown);
   };
 }
