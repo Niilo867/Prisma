@@ -68,3 +68,31 @@ export function watchTheme(root: HTMLElement = document.documentElement): ThemeW
     },
   };
 }
+
+export type ThemeChoice = 'system' | 'light' | 'dark';
+
+/**
+ * Setzt `data-theme` aus der Einstellung. Bei "system" folgt das Attribut dem
+ * Gerät, auch wenn es während des Spiels umschaltet. Gibt eine Funktion zurück,
+ * mit der sich die Wahl später ändern lässt.
+ */
+export function controlTheme(
+  initial: ThemeChoice,
+  root: HTMLElement = document.documentElement,
+): (choice: ThemeChoice) => void {
+  const query = window.matchMedia('(prefers-color-scheme: dark)');
+  let choice = initial;
+
+  const apply = (): void => {
+    const dark = choice === 'dark' || (choice === 'system' && query.matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+  };
+
+  query.addEventListener('change', apply);
+  apply();
+
+  return (next) => {
+    choice = next;
+    apply();
+  };
+}

@@ -1,18 +1,24 @@
-import { LEVELS } from '../config';
+import { LEVELS, STORAGE } from '../config';
 import type { Game } from '../core/game';
 import type { GameState } from '../core/state-machine';
 import type { IconName } from '../render/icons';
+import { rankFor, type SaveStore, type Settings } from '../storage/save';
 import { formatScore, formatTime } from './format';
+import { createHighscoresView } from './highscores';
 import { createIcon } from './icon';
+import { createSettingsView } from './settings';
 
 /**
- * Bildschirme über dem Spielfeld: Startmenü, Pause, Level geschafft, Spielende
- * (Design 6.1 bis 6.5). Reines DOM, damit alles vorlesbar und per Tastatur
- * bedienbar ist.
+ * Bildschirme über dem Spielfeld: Startmenü, Pause, Level geschafft, Spielende,
+ * Einstellungen und Highscores (Design 6.1 bis 6.7). Reines DOM, damit alles
+ * vorlesbar und per Tastatur bedienbar ist.
  *
  * Beim Öffnen bekommt der Hauptbutton den Fokus. Leertaste und Enter lösen dann
- * den Button aus, nicht das Spiel (input/keyboard.ts überlässt sie ihm). Einstellungen,
- * Highscores und die Namenseingabe kommen mit dem Speicher in M7.
+ * den Button aus, nicht das Spiel (input/keyboard.ts überlässt sie ihm).
+ *
+ * Einstellungen und Highscores sind Unterseiten des gerade offenen Bildschirms,
+ * keine Spielzustände: die Zustandsmaschine bleibt in `menu`, `paused` oder
+ * `gameOver`, und "Zurück" führt dorthin zurück.
  */
 export interface Overlays {
   update(game: Game): void;
@@ -26,6 +32,15 @@ export interface OverlayActions {
   readonly toMenu: () => void;
 }
 
+export interface OverlayContext {
+  readonly store: SaveStore;
+  /** Wirksamer Reduced-Motion-Zustand für die Anzeige des Schalters. */
+  readonly reducedMotion: () => boolean;
+  readonly changeSettings: (patch: Partial<Settings>) => void;
+}
+
+type View = 'main' | 'settings' | 'highscores';
+
 interface Button {
   readonly label: string;
   readonly variant: 'primary' | 'secondary' | 'ghost';
@@ -33,10 +48,19 @@ interface Button {
   readonly action: () => void;
 }
 
+interface Card {
+  readonly element: HTMLElement;
+  readonly label: string;
+  /** Vollflächiger Bildschirm statt Karte über abgedunkeltem Spielfeld. */
+  readonly screen: boolean;
+  readonly focus?: HTMLElement;
+}
+
 export function createOverlays(
   stage: HTMLElement,
   canvas: HTMLCanvasElement,
   actions: OverlayActions,
+  context: OverlayContext,
 ): Overlays {
   const root = document.createElement('div');
   root.className = 'overlay';
@@ -47,6 +71,17 @@ export function createOverlays(
   let lastKey = '';
   let lastWidth = '';
   let lastHeight = '';
+  let lastState: GameState | null = null;
+  let view: View = 'main';
+  /** Erhöht sich bei jeder Änderung, die ein Neuzeichnen braucht (Ansicht, Eintrag). */
+  let revision = 0;
+  /** Platz des Eintrags aus diesem Spielende, damit das Formular nur einmal kommt. */
+  let savedRank: number | null = null;
+
+  const show = (next: View): void => {
+    view = next;
+    revision++;
+  };
 
   return {
     update(game) {
@@ -60,11 +95,49 @@ export function createOverlays(
       }
 
       const state = game.machine.state;
-      const key = `${state}|${String(game.won)}|${String(game.level)}`;
+      if (state !== lastState) {
+        // Jeder neue Spielzustand beginnt auf seiner Hauptseite.
+        view = 'main';
+        if (state === 'gameOver') savedRank = null;
+        lastState = state;
+      }
+
+      const key = `${state}|${String(game.won)}|${String(game.level)}|${view}|${String(revision)}`;
       if (key === lastKey) return;
       lastKey = key;
 
-      const card = contentFor(state, game, actions);
+      const back = (): void => {
+        show('main');
+      };
+      let card: Card | null;
+      if (view === 'settings') {
+        const settings = createSettingsView({
+          settings: context.store.settings,
+          reducedMotion: context.reducedMotion(),
+          onChange: context.changeSettings,
+          onBack: back,
+        });
+        card = { ...settings, label: 'Einstellungen', screen: true };
+      } else if (view === 'highscores') {
+        const list = createHighscoresView(context.store.highscores, savedRank, back);
+        card = { ...list, label: 'Highscores', screen: true };
+      } else {
+        card = mainCard(state, game, actions, {
+          store: context.store,
+          savedRank,
+          open: show,
+          save: (name) => {
+            savedRank = context.store.addHighscore({
+              name,
+              score: game.score.score,
+              level: game.level,
+              date: new Date().toISOString(),
+            });
+            show('highscores');
+          },
+        });
+      }
+
       if (!card) {
         close(root);
         return;
@@ -92,32 +165,36 @@ function close(root: HTMLElement): void {
   root.inert = true;
 }
 
-interface Card {
-  readonly element: HTMLElement;
-  readonly label: string;
-  /** Vollflächiger Bildschirm statt Karte über abgedunkeltem Spielfeld. */
-  readonly screen: boolean;
-  readonly focus?: HTMLButtonElement;
+interface MainContext {
+  readonly store: SaveStore;
+  readonly savedRank: number | null;
+  readonly open: (view: View) => void;
+  readonly save: (name: string) => void;
 }
 
-function contentFor(state: GameState, game: Game, actions: OverlayActions): Card | null {
+function mainCard(
+  state: GameState,
+  game: Game,
+  actions: OverlayActions,
+  context: MainContext,
+): Card | null {
   switch (state) {
     case 'boot':
     case 'menu':
-      return menu(actions);
+      return menu(actions, context);
     case 'paused':
-      return pause(actions);
+      return pause(actions, context);
     case 'levelComplete':
       return levelComplete(game, actions);
     case 'gameOver':
-      return gameOver(game, actions);
+      return gameOver(game, actions, context);
     case 'ready':
     case 'playing':
       return null;
   }
 }
 
-function menu(actions: OverlayActions): Card {
+function menu(actions: OverlayActions, context: MainContext): Card {
   const element = div('menu');
 
   const head = div('menu__head');
@@ -129,14 +206,22 @@ function menu(actions: OverlayActions): Card {
   }
   head.append(kicker, title, bars);
 
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'menu__play';
-  play.append(
-    text('span', '', 'Spielen'),
-    text('span', 'menu__meta num', `Level ${String(LEVELS.first)}`),
-  );
+  const items = div('menu__items');
+  const play = menuButton('menu__play', 'Spielen', `Level ${String(LEVELS.first)}`);
   play.addEventListener('click', actions.newGame);
+
+  const best = context.store.highscores[0];
+  const scores = menuButton('menu__item', 'Highscores', best ? formatScore(best.score) : '–');
+  scores.addEventListener('click', () => {
+    context.open('highscores');
+  });
+
+  const settings = menuButton('menu__item', 'Einstellungen');
+  settings.append(createIcon('chevron-right', 'icon menu__chevron'));
+  settings.addEventListener('click', () => {
+    context.open('settings');
+  });
+  items.append(play, scores, settings);
 
   const hints = div('menu__hints');
   hints.append(
@@ -145,11 +230,20 @@ function menu(actions: OverlayActions): Card {
     text('span', '', 'Auf dem Handy: ziehen'),
   );
 
-  element.append(head, play, hints);
+  element.append(head, items, hints);
   return { element, label: 'Startmenü', screen: true, focus: play };
 }
 
-function pause(actions: OverlayActions): Card {
+function menuButton(className: string, label: string, meta?: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.append(text('span', '', label));
+  if (meta !== undefined) button.append(text('span', 'menu__meta num', meta));
+  return button;
+}
+
+function pause(actions: OverlayActions, context: MainContext): Card {
   const { element, buttons } = dialog(
     [text('h2', 'dialog__title', 'Pausiert'), text('p', 'dialog__hint', 'Esc setzt fort.')],
     [
@@ -159,6 +253,14 @@ function pause(actions: OverlayActions): Card {
         variant: 'secondary',
         icon: 'restart',
         action: actions.restartLevel,
+      },
+      {
+        label: 'Einstellungen',
+        variant: 'ghost',
+        icon: 'gear',
+        action: () => {
+          context.open('settings');
+        },
       },
       { label: 'Hauptmenü', variant: 'ghost', icon: 'home', action: actions.toMenu },
     ],
@@ -205,30 +307,99 @@ function levelComplete(game: Game, actions: OverlayActions): Card {
   return { element, label: `Level ${level} geschafft`, screen: false, ...first(buttons) };
 }
 
-function gameOver(game: Game, actions: OverlayActions): Card {
+/**
+ * Spielende (6.5). Reicht der Score für die Liste und ist er noch nicht
+ * eingetragen, gibt es das Namensfeld und "Speichern" als Hauptaktion.
+ */
+function gameOver(game: Game, actions: OverlayActions, context: MainContext): Card {
   const level = String(game.level).padStart(2, '0');
+  const score = game.score.score;
   const kicker = game.won
     ? text('div', 'dialog__kicker dialog__kicker--success', 'Alle Level geschafft')
     : text('div', 'dialog__kicker dialog__kicker--danger', `Game Over · Level ${level}`);
 
-  const { element, buttons } = dialog(
+  const rank = context.savedRank === null ? rankFor(context.store.highscores, score) : null;
+  const total = String(STORAGE.highscoreCount);
+  let hint = 'Punkte';
+  if (context.savedRank !== null) hint = `Platz ${String(context.savedRank)} von ${total}.`;
+  else if (rank !== null) hint = `Platz ${String(rank)} von ${total}. Trag dich ein.`;
+
+  const content: HTMLElement[] = [
+    kicker,
+    text('h2', 'dialog__title num', formatScore(score)),
+    text('p', 'dialog__hint', hint),
+  ];
+
+  const again: Button = {
+    label: 'Nochmal',
+    variant: rank === null ? 'primary' : 'secondary',
+    icon: 'restart',
+    action: actions.newGame,
+  };
+  const menuButtonSpec: Button = {
+    label: 'Menü',
+    variant: 'ghost',
+    icon: 'home',
+    action: actions.toMenu,
+  };
+
+  if (rank === null) {
+    const { element, buttons } = dialog(content, [again, menuButtonSpec], 'dialog--wide');
+    return { element, label: gameOverLabel(game), screen: false, ...first(buttons) };
+  }
+
+  const form = document.createElement('form');
+  form.className = 'entry';
+  const id = 'entry-name';
+  const caption = text(
+    'label',
+    'entry__label',
+    `Name · max. ${String(STORAGE.nameMaxLength)} Zeichen`,
+  );
+  caption.htmlFor = id;
+  const field = div('entry__field');
+  const input = document.createElement('input');
+  input.id = id;
+  input.className = 'entry__input';
+  input.maxLength = STORAGE.nameMaxLength;
+  input.setAttribute('autocomplete', 'nickname');
+  input.spellcheck = false;
+  input.enterKeyHint = 'done';
+  const count = text('span', 'entry__count num', `0/${String(STORAGE.nameMaxLength)}`);
+  input.addEventListener('input', () => {
+    count.textContent = `${String(Array.from(input.value).length)}/${String(STORAGE.nameMaxLength)}`;
+  });
+  field.append(input, count);
+  form.append(caption, field);
+  content.push(form);
+
+  const submit = (): void => {
+    const name = input.value.trim();
+    if (!name) {
+      input.focus();
+      return;
+    }
+    context.save(name);
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submit();
+  });
+
+  const { element } = dialog(
+    content,
     [
-      kicker,
-      text('h2', 'dialog__title num', formatScore(game.score.score)),
-      text('p', 'dialog__hint', 'Punkte'),
-    ],
-    [
-      { label: 'Nochmal', variant: 'primary', icon: 'restart', action: actions.newGame },
-      { label: 'Menü', variant: 'ghost', icon: 'home', action: actions.toMenu },
+      { label: 'Speichern', variant: 'primary', icon: 'trophy', action: submit },
+      again,
+      menuButtonSpec,
     ],
     'dialog--wide',
   );
-  return {
-    element,
-    label: game.won ? 'Alle Level geschafft' : 'Game Over',
-    screen: false,
-    ...first(buttons),
-  };
+  return { element, label: gameOverLabel(game), screen: false, focus: input };
+}
+
+function gameOverLabel(game: Game): string {
+  return game.won ? 'Alle Level geschafft' : 'Game Over';
 }
 
 function dialog(

@@ -20,12 +20,22 @@ function isInteractive(target: EventTarget | null): boolean {
   return target.closest('button, input, select, textarea, a[href]') !== null;
 }
 
+/**
+ * Eingabefelder und Schieberegler bekommen alle Tasten: im Namensfeld ist "A" ein
+ * Buchstabe und kein Paddle-Befehl, am Lautstärkeregler gehören die Pfeiltasten
+ * dem Regler.
+ */
+function isEditable(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
+  return target.closest('input, select, textarea, [contenteditable="true"]') !== null;
+}
+
 export type KeyboardTarget = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 
 /** Verdrahtet die Tastatur mit dem Eingabezustand. Gibt die Abmeldefunktion zurück. */
 export function attachKeyboard(target: KeyboardTarget, state: InputState): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.repeat) return;
+    if (event.repeat || isEditable(event.target)) return;
     if (LEFT_KEYS.has(event.code)) state.setDirection('left', true);
     else if (RIGHT_KEYS.has(event.code)) state.setDirection('right', true);
     else if (ACTION_KEYS.has(event.code)) {

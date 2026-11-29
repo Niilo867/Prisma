@@ -11,18 +11,31 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <script>
-      // Theme vor dem ersten Paint setzen, sonst blitzt Light im Dark Mode auf.
+      // Theme und Reduced Motion vor dem ersten Paint setzen, sonst blitzt Light im
+      // Dark Mode auf und die erste Animation läuft, obwohl sie aus sein soll.
       // Gespeicherte Einstellung schlägt das Systemthema.
       (function () {
         try {
-          var saved = JSON.parse(localStorage.getItem('prisma.save') || '{}');
-          var pref = saved && saved.settings && saved.settings.theme;
+          var root = document.documentElement;
+          var saved = {};
+          try {
+            saved = JSON.parse(localStorage.getItem('prisma.save') || '{}') || {};
+          } catch (e) {
+            /* localStorage gesperrt oder kaputt: Systemeinstellungen gelten */
+          }
+          var settings = saved.settings || {};
+          var pref = settings.theme;
           var dark =
             pref === 'dark' ||
             (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          root.dataset.theme = dark ? 'dark' : 'light';
+          var reduce =
+            typeof settings.reducedMotion === 'boolean'
+              ? settings.reducedMotion
+              : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reduce) root.setAttribute('data-reduced-motion', '');
         } catch (e) {
-          /* localStorage gesperrt: Light bleibt */
+          /* Bootstrap darf das Spiel nie blockieren */
         }
       })();
     </script>

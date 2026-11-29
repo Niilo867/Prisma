@@ -171,11 +171,12 @@
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-micro: 1ms;
-    --duration-transition: 1ms;
-  }
+/* Reduced Motion hängt am Attribut, nicht an der Media-Query: so kann der Schalter
+   in den Einstellungen das System in beide Richtungen überstimmen. Gesetzt wird es
+   vor dem ersten Paint vom Bootstrap in index.html, danach von render/motion.ts. */
+:root[data-reduced-motion] {
+  --duration-micro: 1ms;
+  --duration-transition: 1ms;
 }
 
 /* Score und alle Zahlen, die sich laufend ändern */

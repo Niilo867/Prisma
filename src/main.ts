@@ -13,8 +13,18 @@ import { Effects } from './render/effects';
 import { createHud } from './render/hud';
 import { watchMotion } from './render/motion';
 import { renderFrame } from './render/renderer';
-import { watchTheme } from './render/theme';
+import { controlTheme, watchTheme } from './render/theme';
+import { SaveStore, type KeyValueStore, type Settings } from './storage/save';
 import { createOverlays } from './ui/overlays';
+
+/** localStorage kann schon beim Zugriff werfen (Safari privat, gesperrte Cookies). */
+function localStore(): KeyValueStore | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Kompositionswurzel. Hier — und nur hier — treffen Browser-APIs
@@ -31,6 +41,8 @@ function boot(): void {
   if (!canvas || !stage || !header) throw new Error('Grundgerüst fehlt im Dokument');
 
   const surface = createSurface(canvas, stage);
+  const store = new SaveStore(localStore());
+  const setTheme = controlTheme(store.settings.theme);
   const theme = watchTheme();
   const input = new InputState();
   // Jede Partie bekommt eigene Drops; Tests setzen den Seed fest.
@@ -38,28 +50,45 @@ function boot(): void {
   const game = new Game(ALL_LEVELS, { seed });
   const effects = new Effects(createRng(seed ^ 0x5eed));
   const motion = watchMotion();
+  motion.setOverride(store.settings.reducedMotion);
+
+  /** Speichern und sofort anwenden: Einstellungen wirken ohne Neustart. */
+  const changeSettings = (patch: Partial<Settings>): void => {
+    store.updateSettings(patch);
+    if (patch.theme !== undefined) setTheme(store.settings.theme);
+    if (patch.reducedMotion !== undefined) motion.setOverride(store.settings.reducedMotion);
+  };
   const hud = createHud(header, {
     onPause: () => {
       input.trigger('pause');
     },
   });
-  const overlays = createOverlays(stage, canvas, {
-    newGame: () => {
-      game.startGame();
+  const overlays = createOverlays(
+    stage,
+    canvas,
+    {
+      newGame: () => {
+        game.startGame();
+      },
+      resume: () => {
+        game.resume();
+      },
+      restartLevel: () => {
+        game.restartLevel();
+      },
+      nextLevel: () => {
+        game.advanceLevel();
+      },
+      toMenu: () => {
+        game.toMenu();
+      },
     },
-    resume: () => {
-      game.resume();
+    {
+      store,
+      reducedMotion: () => motion.reduced,
+      changeSettings,
     },
-    restartLevel: () => {
-      game.restartLevel();
-    },
-    nextLevel: () => {
-      game.advanceLevel();
-    },
-    toMenu: () => {
-      game.toMenu();
-    },
-  });
+  );
   const clock = new FixedTimestepClock();
 
   attachKeyboard(window, input);
