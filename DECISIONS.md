@@ -57,10 +57,10 @@ ist die HP auch ohne Farbwahrnehmung ablesbar (Plan 1.2 gefordert, Design nicht 
 
 ## Laser feuert automatisch
 
-Klick und Tap bewegen das Paddle. Wären sie auch der Feuerknopf, würde jedes
-Nachjustieren des Fingers schießen. Solange der Laser aktiv ist, feuert er selbst im
-350-ms-Cooldown (`LASER.autoFire`). Leertaste bleibt als expliziter Auslöser erhalten,
-Klick und Tap starten nur den Ball im Zustand `Ready`.
+Touch bewegt das Paddle. Wäre der Tap auch der Feuerknopf, würde jedes Nachjustieren
+des Fingers schießen. Solange der Laser aktiv ist, feuert er deshalb selbst im
+350-ms-Cooldown (`LASER.autoFire`). Leertaste und Mausklick lösen ebenfalls eine Salve
+aus, warten aber denselben Cooldown ab — schneller als automatisch geht es nicht.
 
 ## Keine Maussteuerung
 
@@ -166,6 +166,28 @@ Der Test spielt alle zehn Level in Folge mit dem automatischen Spieler aus
 `tests/helpers/auto-play.ts` durch (rund 0,5 s fuer alle zehn). Dessen Versatz bleibt
 unter der halben Paddle-Breite, er faengt also jeden Ball: ein verlorenes Leben im Test
 ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesichert.
+
+## Power-ups im Detail (M5)
+
+- **Verlängern heißt addieren.** Ein zweites Breit-Paddle bei 4 s Rest ergibt 16 s, nicht
+  12 s. Die Wirkung selbst stapelt nicht: breiter als 150 px wird das Paddle nie,
+  langsamer als 65 % kein Ball.
+- **Lebensverlust und Levelstart setzen alles hart zurück:** Laufzeiten, Slow Motion
+  (ohne Übergang), Kapseln und Schüsse im Feld. Ein neuer Ball soll in einem
+  bekannten Zustand starten.
+- **Multiball misst zur Senkrechten in Flugrichtung**, nicht immer nach oben: ein
+  fallender Ball teilt sich in zwei fallende. Kein neuer Ball fliegt flacher als
+  `BALL.maxBounceAngle`; stößt einer an die Grenze, verschiebt sich das Paar, der
+  Abstand von 50° bleibt. Ein fast waagerechter Ball bräuchte sonst ewig.
+- **Laserschüsse prüfen statisch, nicht swept.** 5,8 px pro Schritt gegen 20 px
+  Blockhöhe. Überlappt ein Schuss mehrere Blöcke, trifft er den untersten. Laser-
+  Zerstörungen zählen voll für Punkte und Combo.
+- **Slow Motion setzt das Soll-Tempo aller Bälle**, auch neu entstandener Multiball-Bälle.
+  Grundlage ist das Level-Tempo, gedeckelt bei `BALL.maxSpeed`.
+- **Seed pro Partie.** `main.ts` übergibt `Date.now()`, Tests einen festen Wert. Die
+  bestehenden Tests laufen mit `dropChance: 0`: der automatische Spieler folgt nur
+  `balls[0]` und könnte bei Multiball legitim ein Leben verlieren, was der
+  Lösbarkeitstest als Fehler wertet.
 
 ## Offen (Balancing, keine Blocker)
 
