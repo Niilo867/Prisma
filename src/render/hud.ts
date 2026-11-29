@@ -1,6 +1,7 @@
 import { HUD, LIVES } from '../config';
 import type { Game } from '../core/game';
 import { TIMED_POWERUPS, type TimedPowerUp } from '../entities/powerup';
+import { formatScore } from '../ui/format';
 import { createIcon } from '../ui/icon';
 import { ease } from './easing';
 import type { IconName } from './icons';
@@ -26,12 +27,6 @@ const RINGS: Readonly<Record<TimedPowerUp, { label: string; icon: IconName; colo
   laser: { label: 'Laser', icon: 'powerup-laser', color: 'var(--color-red-500)' },
   slow: { label: 'Slow Motion', icon: 'powerup-slow', color: 'var(--color-green-500)' },
 };
-
-const numbers = new Intl.NumberFormat('de-DE');
-
-export function formatScore(value: number): string {
-  return numbers.format(Math.round(value));
-}
 
 export function createHud(container: HTMLElement, options: HudOptions): Hud {
   container.classList.add('hud');
@@ -150,8 +145,10 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
         ring.classList.toggle('ring--warn', remaining < HUD.ringWarnUnder);
       }
 
-      const running = game.machine.state === 'playing' || game.machine.state === 'ready';
-      pause.hidden = !running;
+      const state = game.machine.state;
+      pause.hidden = state !== 'playing' && state !== 'ready';
+      // Das Startmenü ist ein eigener Bildschirm, ohne Spielstand darüber.
+      container.classList.toggle('hud--idle', state === 'menu' || state === 'boot');
     },
   };
 }

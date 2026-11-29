@@ -3,7 +3,6 @@ import { FIELD, GRID_WIDTH } from './config';
 import { Game } from './core/game';
 import { FixedTimestepClock } from './core/loop';
 import { createRng } from './core/rng';
-import type { GameState } from './core/state-machine';
 import { InputState } from './input/input-state';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
@@ -44,7 +43,23 @@ function boot(): void {
       input.trigger('pause');
     },
   });
-  const overlays = createOverlays(stage);
+  const overlays = createOverlays(stage, canvas, {
+    newGame: () => {
+      game.startGame();
+    },
+    resume: () => {
+      game.resume();
+    },
+    restartLevel: () => {
+      game.restartLevel();
+    },
+    nextLevel: () => {
+      game.advanceLevel();
+    },
+    toMenu: () => {
+      game.toMenu();
+    },
+  });
   const clock = new FixedTimestepClock();
 
   attachKeyboard(window, input);
@@ -63,7 +78,7 @@ function boot(): void {
   });
   window.addEventListener('blur', suspend);
 
-  let previousState: GameState = game.machine.state;
+  let levelStats = game.stats;
 
   const frame = (timestampMs: number): void => {
     const timing = clock.frame(timestampMs / 1000);
@@ -76,12 +91,13 @@ function boot(): void {
     }
     input.endFrame();
 
-    // Neues Level oder neues Spiel: Reste des alten Feldes verschwinden.
-    const state = game.machine.state;
-    if (state === 'ready' && previousState !== 'ready' && previousState !== 'paused') {
+    // Neues Level, Neustart oder neues Spiel: Reste des alten Feldes verschwinden.
+    // Jeder Levelstart legt ein neues Statistik-Objekt an, daran ist er erkennbar.
+    if (game.stats !== levelStats) {
       effects.clear();
+      levelStats = game.stats;
     }
-    previousState = state;
+    const state = game.machine.state;
 
     // Effekte laufen in Spielzeit: in der Pause steht alles still.
     const effectTime = state === 'paused' ? 0 : timing.steps * clock.stepSeconds;
