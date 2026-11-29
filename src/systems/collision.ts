@@ -130,3 +130,8 @@ export function reflect(
 export function isApproaching(vx: number, vy: number, nx: number, ny: number): boolean {
   return vx * nx + vy * ny < 0;
 }
+
+/** Statischer Überlappungstest zweier Rechtecke. Berühren zählt nicht. */
+export function overlaps(a: Aabb, b: Aabb): boolean {
+  return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
+}
