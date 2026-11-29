@@ -1,6 +1,8 @@
 import './styles/base.css';
+import { cuesFor } from './audio/sfx';
+import { Synth } from './audio/synth';
 import { FIELD, GRID_WIDTH } from './config';
-import { Game } from './core/game';
+import { Game, type StepEvents } from './core/game';
 import { FixedTimestepClock } from './core/loop';
 import { createRng } from './core/rng';
 import { InputState } from './input/input-state';
@@ -52,9 +54,12 @@ function boot(): void {
   const motion = watchMotion();
   motion.setOverride(store.settings.reducedMotion);
 
+  const synth = new Synth(store.settings.volume, store.settings.sound);
+
   /** Speichern und sofort anwenden: Einstellungen wirken ohne Neustart. */
   const changeSettings = (patch: Partial<Settings>): void => {
     store.updateSettings(patch);
+    synth.setVolume(store.settings.volume, store.settings.sound);
     if (patch.theme !== undefined) setTheme(store.settings.theme);
     if (patch.reducedMotion !== undefined) motion.setOverride(store.settings.reducedMotion);
   };
@@ -103,8 +108,20 @@ function boot(): void {
   };
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) suspend();
+    if (document.hidden) {
+      suspend();
+      synth.suspend();
+    }
   });
+
+  // Ton erst nach einer Nutzergeste (Browser-Regel). Capture, damit auch Klicks auf
+  // Overlay-Buttons zählen, die das Ereignis selbst verarbeiten.
+  const unlockAudio = (): void => {
+    synth.unlock();
+  };
+  for (const type of ['pointerdown', 'keydown', 'touchstart'] as const) {
+    window.addEventListener(type, unlockAudio, { capture: true, passive: true });
+  }
   window.addEventListener('blur', suspend);
 
   let levelStats = game.stats;
@@ -115,10 +132,14 @@ function boot(): void {
 
     // Flanken einmal pro Frame, Physik in festen Schritten.
     game.handleInput(input.snapshot());
+    const frameEvents: StepEvents[] = [];
     for (let step = 0; step < timing.steps; step++) {
-      effects.absorb(game.step(clock.stepSeconds), reducedMotion);
+      const events = game.step(clock.stepSeconds);
+      effects.absorb(events, reducedMotion);
+      frameEvents.push(events);
     }
     input.endFrame();
+    synth.play(cuesFor(frameEvents));
 
     // Neues Level, Neustart oder neues Spiel: Reste des alten Feldes verschwinden.
     // Jeder Levelstart legt ein neues Statistik-Objekt an, daran ist er erkennbar.

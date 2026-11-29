@@ -177,6 +177,52 @@ export const LEVELS = {
 export const AUDIO = {
   defaultVolume: 0.6,
   defaultMuted: false,
+  /** Lautstärke bei Regler 100: Luft nach oben, damit Akkorde nicht übersteuern. */
+  masterGain: 0.5,
+  /** Anschlag und Ausklang jedes Tons, gegen Knacken an den Kanten. */
+  attack: 0.005,
+  /** Combo hebt den Zerstörungston um so viele Halbtöne pro Stufe. */
+  comboSemitones: 2,
+  /** Mehr gleichartige Töne als das pro Frame klingen nur nach Rauschen. */
+  maxCuesPerFrame: 6,
+  /** Zielpegel des Ausklangs; exponentielle Rampen dürfen nicht bei 0 enden. */
+  silence: 0.0001,
+} as const;
+
+/**
+ * Klangrezepte: Wellenform, Start- und Endfrequenz (Hz), Dauer (s), Pegel (0 bis 1).
+ * Mehrere Noten in `notes` spielen nacheinander im Abstand `step`.
+ */
+export const SOUNDS = {
+  paddle: { wave: 'square', from: 330, to: 300, duration: 0.07, gain: 0.22 },
+  wall: { wave: 'triangle', from: 220, to: 200, duration: 0.05, gain: 0.18 },
+  brickHit: { wave: 'square', from: 520, to: 480, duration: 0.06, gain: 0.18 },
+  brickBreak: { wave: 'triangle', from: 660, to: 990, duration: 0.09, gain: 0.26 },
+  laser: { wave: 'sawtooth', from: 1400, to: 500, duration: 0.08, gain: 0.08 },
+  powerUp: { wave: 'triangle', notes: [523, 659, 784], step: 0.06, duration: 0.09, gain: 0.24 },
+  extraLife: {
+    wave: 'triangle',
+    notes: [523, 659, 784, 1047],
+    step: 0.07,
+    duration: 0.12,
+    gain: 0.26,
+  },
+  powerDown: { wave: 'triangle', from: 600, to: 300, duration: 0.18, gain: 0.14 },
+  lifeLost: { wave: 'sawtooth', from: 330, to: 80, duration: 0.45, gain: 0.2 },
+  levelClear: {
+    wave: 'square',
+    notes: [523, 659, 784, 1047, 784, 1047],
+    step: 0.09,
+    duration: 0.12,
+    gain: 0.16,
+  },
+  gameOver: {
+    wave: 'triangle',
+    notes: [392, 330, 262, 196],
+    step: 0.18,
+    duration: 0.24,
+    gain: 0.24,
+  },
 } as const;
 
 export const STORAGE = {
