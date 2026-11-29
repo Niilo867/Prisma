@@ -183,7 +183,8 @@ export const STORAGE = {
   key: 'prisma.save',
   /** Wird bei Formataenderungen erhoeht; save.ts migriert dann. */
   version: 1,
-  highscoreCount: 5,
+  /** Design 6.7 zeigt die Top 10 (DECISIONS.md). */
+  highscoreCount: 10,
   nameMaxLength: 12,
 } as const;
 
