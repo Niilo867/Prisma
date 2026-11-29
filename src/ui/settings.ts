@@ -16,6 +16,9 @@ export interface SettingsOptions {
   /** Wirksamer Reduced-Motion-Zustand, auch wenn er vom System kommt. */
   readonly reducedMotion: boolean;
   readonly onChange: (patch: Partial<Settings>) => void;
+  /** Gibt es einen gespeicherten Durchgang, den man zurücksetzen könnte? */
+  readonly hasProgress: boolean;
+  readonly onResetProgress: () => void;
   readonly onBack: () => void;
 }
 
@@ -59,10 +62,59 @@ export function createSettingsView(options: SettingsOptions): SettingsView {
     segment('Theme', 'System folgt der Einstellung des Geräts', settings.theme, (value) => {
       onChange({ theme: value });
     }),
+    resetRow(options.hasProgress, options.onResetProgress),
   );
 
   element.append(list);
   return { element, focus: back };
+}
+
+/**
+ * Fortschritt zurücksetzen, mit Rückfrage im selben Button: der erste Klick fragt,
+ * der zweite löscht. Kein Browser-Dialog, der das Spiel blockiert und auf dem Handy
+ * fremd aussieht. Highscores bleiben, sie sind Geschichte, kein Fortschritt.
+ */
+function resetRow(hasProgress: boolean, onReset: () => void): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'settings__row';
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn--secondary btn--compact';
+  button.textContent = 'Zurücksetzen';
+  button.disabled = !hasProgress;
+
+  const description = label(
+    'Fortschritt',
+    hasProgress ? 'Weiter beginnt danach wieder bei Level 1' : 'Kein Spiel zum Fortsetzen',
+  );
+
+  let armed = false;
+  button.addEventListener('click', () => {
+    if (!armed) {
+      armed = true;
+      button.textContent = 'Wirklich zurücksetzen?';
+      button.classList.add('btn--danger');
+      return;
+    }
+    onReset();
+    armed = false;
+    button.textContent = 'Zurückgesetzt';
+    button.classList.remove('btn--danger');
+    button.disabled = true;
+    const hint = description.querySelector('.settings__hint');
+    if (hint) hint.textContent = 'Kein Spiel zum Fortsetzen';
+  });
+  // Wer woanders hinklickt, hat es sich anders überlegt.
+  button.addEventListener('blur', () => {
+    if (!armed) return;
+    armed = false;
+    button.textContent = 'Zurücksetzen';
+    button.classList.remove('btn--danger');
+  });
+
+  row.append(description, button);
+  return row;
 }
 
 /** Kopfzeile mit Zurück-Button, für Einstellungen und Highscores. */

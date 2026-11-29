@@ -26,6 +26,8 @@ export interface Overlays {
 
 export interface OverlayActions {
   readonly newGame: () => void;
+  /** Gespeicherten Durchgang fortsetzen (Menü "Weiter"). */
+  readonly continueGame: () => void;
   readonly resume: () => void;
   readonly restartLevel: () => void;
   readonly nextLevel: () => void;
@@ -37,6 +39,9 @@ export interface OverlayContext {
   /** Wirksamer Reduced-Motion-Zustand für die Anzeige des Schalters. */
   readonly reducedMotion: () => boolean;
   readonly changeSettings: (patch: Partial<Settings>) => void;
+  /** Level des fortsetzbaren Durchgangs, oder null, wenn es keinen gibt. */
+  readonly continueLevel: () => number | null;
+  readonly resetProgress: () => void;
 }
 
 type View = 'main' | 'settings' | 'highscores';
@@ -115,6 +120,8 @@ export function createOverlays(
           settings: context.store.settings,
           reducedMotion: context.reducedMotion(),
           onChange: context.changeSettings,
+          hasProgress: context.continueLevel() !== null,
+          onResetProgress: context.resetProgress,
           onBack: back,
         });
         card = { ...settings, label: 'Einstellungen', screen: true };
@@ -124,6 +131,7 @@ export function createOverlays(
       } else {
         card = mainCard(state, game, actions, {
           store: context.store,
+          continueLevel: context.continueLevel(),
           savedRank,
           open: show,
           save: (name) => {
@@ -167,6 +175,7 @@ function close(root: HTMLElement): void {
 
 interface MainContext {
   readonly store: SaveStore;
+  readonly continueLevel: number | null;
   readonly savedRank: number | null;
   readonly open: (view: View) => void;
   readonly save: (name: string) => void;
@@ -207,8 +216,20 @@ function menu(actions: OverlayActions, context: MainContext): Card {
   head.append(kicker, title, bars);
 
   const items = div('menu__items');
-  const play = menuButton('menu__play', 'Spielen', `Level ${String(LEVELS.first)}`);
-  play.addEventListener('click', actions.newGame);
+  // Mit offenem Durchgang ist "Weiter" die Hauptaktion, ein neues Spiel die zweite.
+  const resume = context.continueLevel;
+  const play =
+    resume === null
+      ? menuButton('menu__play', 'Spielen', `Level ${String(LEVELS.first)}`)
+      : menuButton('menu__play', 'Weiter', `Level ${String(resume)}`);
+  play.addEventListener('click', resume === null ? actions.newGame : actions.continueGame);
+  items.append(play);
+
+  if (resume !== null) {
+    const fresh = menuButton('menu__item', 'Neues Spiel', `Level ${String(LEVELS.first)}`);
+    fresh.addEventListener('click', actions.newGame);
+    items.append(fresh);
+  }
 
   const best = context.store.highscores[0];
   const scores = menuButton('menu__item', 'Highscores', best ? formatScore(best.score) : '–');
@@ -221,11 +242,11 @@ function menu(actions: OverlayActions, context: MainContext): Card {
   settings.addEventListener('click', () => {
     context.open('settings');
   });
-  items.append(play, scores, settings);
+  items.append(scores, settings);
 
   const hints = div('menu__hints');
   hints.append(
-    text('span', '', 'Leertaste startet'),
+    text('span', '', resume === null ? 'Leertaste startet' : 'Leertaste setzt fort'),
     text('span', '', '← → oder A/D steuert'),
     text('span', '', 'Auf dem Handy: ziehen'),
   );

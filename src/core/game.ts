@@ -152,6 +152,17 @@ function emptyStats(scoreAtStart: number, bricksTotal: number): LevelStats {
   };
 }
 
+/**
+ * Ein laufender Durchgang, so weit, dass er sich nach dem Hauptmenü oder einem
+ * Neuladen fortsetzen lässt: Level, Punkte beim Levelstart und die Leben von jetzt.
+ * Ein Level beginnt beim Fortsetzen von vorn, wie bei "Level neu starten".
+ */
+export interface RunState {
+  readonly level: number;
+  readonly score: number;
+  readonly lives: number;
+}
+
 export interface GameOptions {
   /** Seed für Power-up-Drops. Gleicher Seed und gleiche Eingaben ergeben dieselbe Partie. */
   readonly seed?: number;
@@ -177,8 +188,13 @@ export class Game {
   bricks: Brick[] = [];
   capsules: Capsule[] = [];
   bullets: Bullet[] = [];
-  level = LEVELS.first;
+  level: number = LEVELS.first;
   stats: LevelStats = emptyStats(0, 0);
+  /**
+   * Durchgang, den die Leertaste im Menü fortsetzt. Ohne ihn startet sie ein neues
+   * Spiel. Gesetzt von aussen (Speicher), damit Taste und Menü-Button dasselbe tun.
+   */
+  resumable: RunState | null = null;
   /** Alle Level geschafft — nur für die Beschriftung des Abschlussbildschirms. */
   won = false;
 
@@ -214,12 +230,17 @@ export class Game {
     return speedForLevel(this.level);
   }
 
-  /** Neues Spiel ab Level 1. */
-  startGame(): void {
-    this.score.score = 0;
-    this.score.lives = LIVES.start;
+  /**
+   * Neues Spiel ab Level 1, oder mit `run` die Fortsetzung eines gespeicherten
+   * Durchgangs. Ein ungültiger Stand (Level, das es nicht gibt; keine Leben) startet
+   * neu, statt in einem kaputten Zustand zu landen.
+   */
+  startGame(run?: RunState): void {
+    const resume = run && this.isValidRun(run) ? run : null;
+    this.score.score = resume?.score ?? 0;
+    this.score.lives = resume?.lives ?? LIVES.start;
     this.score.combo = SCORING.comboMin;
-    this.level = LEVELS.first;
+    this.level = resume?.level ?? LEVELS.first;
     this.won = false;
     this.machine.send('startGame');
     this.loadLevel();
@@ -242,6 +263,42 @@ export class Game {
     this.loadLevel();
   }
 
+  /**
+   * Was sich vom aktuellen Durchgang speichern lässt, oder null, wenn es nichts
+   * fortzusetzen gibt (Spielende, letztes Level geschafft). Im Menü gibt es keinen
+   * laufenden Durchgang; dort entscheidet der Aufrufer, den alten zu behalten.
+   */
+  get run(): RunState | null {
+    switch (this.machine.state) {
+      case 'ready':
+      case 'playing':
+      case 'paused':
+        return { level: this.level, score: this.stats.scoreAtStart, lives: this.score.lives };
+      case 'levelComplete':
+        // Geschafft ist geschafft: fortgesetzt wird im nächsten Level.
+        return this.level < this.levels.length
+          ? { level: this.level + 1, score: this.score.score, lives: this.score.lives }
+          : null;
+      case 'boot':
+      case 'menu':
+      case 'gameOver':
+        return null;
+    }
+  }
+
+  isValidRun(run: RunState): boolean {
+    return (
+      Number.isSafeInteger(run.level) &&
+      run.level >= LEVELS.first &&
+      run.level <= this.levels.length &&
+      Number.isSafeInteger(run.lives) &&
+      run.lives >= 1 &&
+      run.lives <= LIVES.max &&
+      Number.isSafeInteger(run.score) &&
+      run.score >= 0
+    );
+  }
+
   toMenu(): void {
     this.machine.send('toMenu');
   }
@@ -258,7 +315,7 @@ export class Game {
 
     switch (this.machine.state) {
       case 'menu':
-        this.startGame();
+        this.startGame(this.resumable ?? undefined);
         break;
       case 'ready':
         this.machine.send('launch');

@@ -237,6 +237,28 @@ ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesicher
 - **Icons ohne C2PA-Metadaten.** Die Übergabe-SVGs tragen je rund 8 KB Signatur.
   `public/` enthält bereinigte Kopien, die PNG-Icons sind aus dem SVG gerendert.
 
+## Fortsetzen und Zurücksetzen
+
+- **Gespeichert wird der laufende Durchgang, nicht freigeschaltete Level.** Gespeichert
+  werden Level, Punkte beim Levelstart und die aktuellen Leben (`run` im Spielstand).
+  „Weiter“ im Menü setzt genau dort fort, auch nach dem Neuladen der Seite. Eine
+  Levelauswahl hätte Punkte und Leben bedeutungslos gemacht, und die Highscores
+  wären nicht mehr vergleichbar.
+- **Nach „Level geschafft“ zeigt der Durchgang aufs nächste Level.** Wer nach
+  Level 1 ins Menü geht, macht mit Level 2 weiter, nicht noch einmal mit Level 1.
+- **Ein Level beginnt beim Fortsetzen von vorn**, wie bei „Level neu starten“. Die
+  Leben werden laufend mitgeschrieben, damit sich verlorene Leben nicht per Neuladen
+  zurückholen lassen.
+- **Game Over und das letzte Level beenden den Durchgang.** Danach bietet das Menü
+  wieder nur „Spielen“ an.
+- **Die Leertaste im Menü tut dasselbe wie der Hauptbutton.** Mit offenem Durchgang
+  setzt sie fort. Sonst würde ein Tastendruck ohne Fokus den Fortschritt
+  überschreiben.
+- **Zurücksetzen in den Einstellungen, mit Rückfrage im Button selbst.** Erst der
+  zweite Klick löscht, wer woanders hinklickt, bricht ab. Es gibt keinen
+  Browser-Dialog. Gelöscht wird nur der Durchgang, die Highscores bleiben.
+  „Neues Spiel“ im Menü überschreibt ihn ebenfalls.
+
 ## Audio
 
 - **Synthetisch, keine Dateien.** Oszillator plus Hüllkurve. Nichts zu laden, offline

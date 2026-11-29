@@ -75,6 +75,9 @@ function boot(): void {
       newGame: () => {
         game.startGame();
       },
+      continueGame: () => {
+        game.startGame(store.run ?? undefined);
+      },
       resume: () => {
         game.resume();
       },
@@ -92,6 +95,13 @@ function boot(): void {
       store,
       reducedMotion: () => motion.reduced,
       changeSettings,
+      continueLevel: () => {
+        const run = store.run;
+        return run && game.isValidRun(run) ? run.level : null;
+      },
+      resetProgress: () => {
+        store.saveRun(null);
+      },
     },
   );
   const clock = new FixedTimestepClock();
@@ -131,6 +141,7 @@ function boot(): void {
     const reducedMotion = motion.reduced;
 
     // Flanken einmal pro Frame, Physik in festen Schritten.
+    game.resumable = store.run;
     game.handleInput(input.snapshot());
     const frameEvents: StepEvents[] = [];
     for (let step = 0; step < timing.steps; step++) {
@@ -140,6 +151,11 @@ function boot(): void {
     }
     input.endFrame();
     synth.play(cuesFor(frameEvents));
+
+    // Durchgang mitschreiben, damit "Weiter" im Menü und nach dem Neuladen dort
+    // ansetzt. Im Menü selbst läuft keiner: dort bleibt der gespeicherte stehen.
+    const current = game.machine.state;
+    if (current !== 'menu' && current !== 'boot') store.saveRun(game.run);
 
     // Neues Level, Neustart oder neues Spiel: Reste des alten Feldes verschwinden.
     // Jeder Levelstart legt ein neues Statistik-Objekt an, daran ist er erkennbar.

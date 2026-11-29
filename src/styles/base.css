@@ -149,6 +149,20 @@ body {
   color: var(--text);
 }
 
+.btn--compact {
+  flex: none;
+  height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-small);
+}
+
+.btn--danger,
+.btn--danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
 .btn[hidden] {
   display: none;
 }

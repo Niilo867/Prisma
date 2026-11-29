@@ -31,10 +31,19 @@ export interface HighscoreEntry {
   readonly date: string;
 }
 
+/** Gespeicherter Durchgang zum Fortsetzen (siehe RunState in core/game.ts). */
+export interface SavedRun {
+  readonly level: number;
+  readonly score: number;
+  readonly lives: number;
+}
+
 export interface SaveData {
   readonly version: number;
   settings: Settings;
   highscores: HighscoreEntry[];
+  /** null: kein Durchgang offen, "Spielen" beginnt bei Level 1. */
+  run: SavedRun | null;
 }
 
 export interface KeyValueStore {
@@ -52,7 +61,7 @@ export function defaultSettings(): Settings {
 }
 
 export function emptySave(): SaveData {
-  return { version: STORAGE.version, settings: defaultSettings(), highscores: [] };
+  return { version: STORAGE.version, settings: defaultSettings(), highscores: [], run: null };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -90,6 +99,25 @@ function parseEntry(value: unknown): HighscoreEntry | null {
   return { name: clean, score, level, date: typeof date === 'string' ? date : '' };
 }
 
+/**
+ * Nur die Form wird hier geprüft. Ob es das Level gibt, weiss erst die Spielsitzung
+ * (Game.isValidRun); sie startet bei einem unpassenden Stand neu.
+ */
+function parseRun(value: unknown): SavedRun | null {
+  if (!isRecord(value)) return null;
+  const { level, score, lives } = value;
+  if (
+    !Number.isSafeInteger(level) ||
+    !Number.isSafeInteger(score) ||
+    !Number.isSafeInteger(lives)
+  ) {
+    return null;
+  }
+  const run = { level, score, lives } as SavedRun;
+  if (run.level < 1 || run.score < 0 || run.lives < 1) return null;
+  return run;
+}
+
 /** Liest einen gespeicherten Stand. Kaputtes JSON oder fremde Formate ergeben den Grundzustand. */
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return emptySave();
@@ -111,6 +139,7 @@ export function parseSave(raw: string | null): SaveData {
     version: STORAGE.version,
     settings: parseSettings(migrated.settings),
     highscores: sortScores(highscores).slice(0, STORAGE.highscoreCount),
+    run: parseRun(migrated.run),
   };
 }
 
@@ -195,6 +224,25 @@ export class SaveStore {
 
   get highscores(): readonly HighscoreEntry[] {
     return this.data.highscores;
+  }
+
+  get run(): SavedRun | null {
+    return this.data.run;
+  }
+
+  /** Merkt sich den Durchgang; schreibt nur, wenn sich etwas geändert hat. */
+  saveRun(run: SavedRun | null): void {
+    const current = this.data.run;
+    const same =
+      current === run ||
+      (current !== null &&
+        run !== null &&
+        current.level === run.level &&
+        current.score === run.score &&
+        current.lives === run.lives);
+    if (same) return;
+    this.data.run = run === null ? null : { level: run.level, score: run.score, lives: run.lives };
+    this.persist();
   }
 
   updateSettings(patch: Partial<Settings>): void {
