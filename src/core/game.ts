@@ -129,6 +129,29 @@ function paddleBox(paddle: Paddle): Aabb {
   };
 }
 
+/** Zahlen für den Abschlussbildschirm eines Levels. */
+export interface LevelStats {
+  bricksTotal: number;
+  bricksDestroyed: number;
+  /** Gespielte Zeit in Sekunden, ohne Pause und ohne Wartezeit vor dem Start. */
+  time: number;
+  /** Höchster Multiplikator, mit dem ein Block in diesem Level gezählt wurde. */
+  maxCombo: number;
+  powerUpsCaught: number;
+  scoreAtStart: number;
+}
+
+function emptyStats(scoreAtStart: number, bricksTotal: number): LevelStats {
+  return {
+    bricksTotal,
+    bricksDestroyed: 0,
+    time: 0,
+    maxCombo: SCORING.comboMin,
+    powerUpsCaught: 0,
+    scoreAtStart,
+  };
+}
+
 export interface GameOptions {
   /** Seed für Power-up-Drops. Gleicher Seed und gleiche Eingaben ergeben dieselbe Partie. */
   readonly seed?: number;
@@ -155,6 +178,7 @@ export class Game {
   capsules: Capsule[] = [];
   bullets: Bullet[] = [];
   level = LEVELS.first;
+  stats: LevelStats = emptyStats(0, 0);
   /** Alle Level geschafft — nur für die Beschriftung des Abschlussbildschirms. */
   won = false;
 
@@ -199,6 +223,27 @@ export class Game {
     this.won = false;
     this.machine.send('startGame');
     this.loadLevel();
+  }
+
+  /** Aus der Pause zurück, in den Zustand, aus dem sie kam. */
+  resume(): void {
+    this.machine.send('resume');
+  }
+
+  /**
+   * Aus der Pause: dasselbe Level von vorn. Der Score fällt auf den Stand beim
+   * Levelstart zurück, die Leben bleiben, wie sie sind — sonst liessen sich
+   * verlorene Leben per Neustart zurückholen.
+   */
+  restartLevel(): void {
+    if (!this.machine.send('restartLevel')) return;
+    this.score.score = this.stats.scoreAtStart;
+    this.score.combo = SCORING.comboMin;
+    this.loadLevel();
+  }
+
+  toMenu(): void {
+    this.machine.send('toMenu');
   }
 
   handleInput(input: InputSnapshot): void {
@@ -246,6 +291,7 @@ export class Game {
       return events;
     }
 
+    this.stats.time += dt;
     this.updatePowerUps(dt, events);
     this.updateBullets(dt, events);
 
@@ -315,6 +361,7 @@ export class Game {
   private loadLevel(): void {
     const definition = this.levels[this.level - 1];
     this.bricks = definition ? bricksFromLevel(definition) : [];
+    this.stats = emptyStats(this.score.score, this.bricks.length);
     this.clearPowerUps();
     this.spawnBall();
   }
@@ -337,6 +384,8 @@ export class Game {
       return;
     }
 
+    this.stats.maxCombo = Math.max(this.stats.maxCombo, this.score.combo);
+    this.stats.bricksDestroyed++;
     const points = registerBrickDestroyed(this.score, brick.maxHp);
     events.bricksDestroyed.push({
       ...center,
@@ -408,8 +457,10 @@ export class Game {
     for (const capsule of this.capsules) {
       updateCapsule(capsule, dt);
       const box = capsuleBox(capsule);
-      if (overlaps(box, paddle)) events.powerUpsCaught.push(this.applyPowerUp(capsule.kind));
-      else if (box.minY <= FIELD.height) remaining.push(capsule);
+      if (overlaps(box, paddle)) {
+        this.stats.powerUpsCaught++;
+        events.powerUpsCaught.push(this.applyPowerUp(capsule.kind));
+      } else if (box.minY <= FIELD.height) remaining.push(capsule);
     }
     this.capsules = remaining;
   }

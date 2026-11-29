@@ -10,6 +10,16 @@ const ACTION_KEYS = new Set(['Space', 'Enter']);
  * Minimale Anforderung an das Ziel: window erfüllt sie, ein EventTarget im Test
  * ebenfalls — so ist die Tastenbelegung ohne Browser prüfbar.
  */
+/**
+ * Leertaste und Enter auf einem Button gehören dem Button: der Browser löst dort
+ * selbst einen Klick aus. Würde das Spiel sie zusätzlich als Start werten, liefe
+ * jede Aktion doppelt.
+ */
+function isInteractive(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
+  return target.closest('button, input, select, textarea, a[href]') !== null;
+}
+
 export type KeyboardTarget = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 
 /** Verdrahtet die Tastatur mit dem Eingabezustand. Gibt die Abmeldefunktion zurück. */
@@ -19,6 +29,7 @@ export function attachKeyboard(target: KeyboardTarget, state: InputState): () =>
     if (LEFT_KEYS.has(event.code)) state.setDirection('left', true);
     else if (RIGHT_KEYS.has(event.code)) state.setDirection('right', true);
     else if (ACTION_KEYS.has(event.code)) {
+      if (isInteractive(event.target)) return;
       state.trigger('launch');
       state.trigger('fire');
     } else if (PAUSE_KEYS.has(event.code)) state.trigger('pause');

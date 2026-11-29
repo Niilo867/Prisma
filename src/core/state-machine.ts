@@ -20,6 +20,7 @@ export type GameEvent =
   | 'nextLevel'
   | 'ballLost'
   | 'outOfLives'
+  | 'restartLevel'
   | 'toMenu';
 
 const TRANSITIONS: Readonly<Record<GameState, Partial<Record<GameEvent, GameState>>>> = {
@@ -32,9 +33,9 @@ const TRANSITIONS: Readonly<Record<GameState, Partial<Record<GameEvent, GameStat
     outOfLives: 'gameOver',
     levelCleared: 'levelComplete',
   },
-  paused: { resume: 'playing', toMenu: 'menu' },
+  paused: { resume: 'playing', restartLevel: 'ready', toMenu: 'menu' },
   levelComplete: { nextLevel: 'ready', toMenu: 'menu' },
-  gameOver: { toMenu: 'menu' },
+  gameOver: { toMenu: 'menu', startGame: 'ready' },
 };
 
 /**
