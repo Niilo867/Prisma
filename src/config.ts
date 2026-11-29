@@ -47,6 +47,10 @@ export const BALL = {
   startOffsetY: 12,
   trailSegments: 6,
   trailSpacing: 6,
+  /** Opazität des ersten Trail-Segments, das letzte läuft gegen 0 (Motion-Spec). */
+  trailOpacity: 0.22,
+  /** Skalierung des letzten Trail-Segments. */
+  trailMinScale: 0.4,
   /** Mehr Baelle als das entstehen durch Multiball nicht. */
   maxCount: 8,
 } as const;
@@ -64,7 +68,11 @@ export const BRICK = {
   minHp: 1,
   maxHp: 3,
   hitFlashDuration: 0.15,
+  /** Deckkraft des weissen Treffer-Flashs zu Beginn. */
+  hitFlashOpacity: 0.85,
   destroyDuration: 0.3,
+  /** Zerstörung: Block wächst auf diesen Faktor und blendet aus. */
+  destroyScale: 1.18,
 } as const;
 
 export const SCORING = {
@@ -123,11 +131,36 @@ export const PARTICLES = {
   maxSpeed: 220,
   /** Streuung, gewichtet zur Aufprallrichtung (Radiant, 60 Grad). */
   spread: Math.PI / 3,
+  /** Anteil der Partikel im Kegel um die Aufprallrichtung; der Rest streut 360 Grad. */
+  directedShare: 0.5,
+  /** Anteil in der hellen 300er Stufe der Blockfarbe. */
+  lightShare: 0.4,
+  cornerRadius: 1,
   gravity: 480,
   /** Ausblenden ueber die letzten 40 Prozent der Lebensdauer. */
   fadeFraction: 0.4,
   maxConcurrent: 240,
 } as const;
+
+/** Darstellung der Kapseln und Laser-Aufsätze (Motion-Spec, Design-Tokens). */
+export const CAPSULE_LOOK = {
+  /** Halo um die Kapsel: Breite und Deckkraft. */
+  haloWidth: 3,
+  haloOpacity: 0.2,
+  /** Puls: Deckkraft schwingt zwischen 1 und diesem Wert, volle Periode in Sekunden. */
+  pulseMinOpacity: 0.7,
+  pulsePeriod: 2.4,
+  iconSize: 16,
+  /** Icon-Strich auf dem 24er-Raster der Icons. */
+  iconStroke: 2.25,
+  muzzleRadius: 2,
+  /** Laser-Aufsatz blendet ein: Startwerte für Deckkraft und Höhe. */
+  muzzleFadeIn: 0.15,
+  muzzleStartScaleY: 0.6,
+} as const;
+
+/** Bewegungskurve, entspricht --ease in tokens.css: cubic-bezier(0.2, 0, 0, 1). */
+export const EASE = { x1: 0.2, y1: 0, x2: 0, y2: 1 } as const;
 
 export const LEVELS = {
   count: 10,

@@ -1,11 +1,15 @@
-import { BALL, BRICK, FIELD, LASER, PADDLE, POWERUP } from '../config';
+import { BALL, BRICK, CAPSULE_LOOK, FIELD, LASER, PADDLE, PARTICLES, POWERUP } from '../config';
 import type { Ball } from '../entities/ball';
 import { isAlive, type Brick } from '../entities/brick';
 import { muzzlePositions, type Bullet } from '../entities/bullet';
 import { paddleLeft, type Paddle } from '../entities/paddle';
 import type { Capsule, PowerUpKind } from '../entities/powerup';
-import type { Palette, PaletteVar } from './theme';
 import type { Surface } from './canvas';
+import { ease } from './easing';
+import { fadeDuration, type Effects, type FadingBrick } from './effects';
+import { ICON_GRID, ICON_PATHS, type IconName } from './icons';
+import { particleOpacity } from './particles';
+import type { Palette, PaletteVar } from './theme';
 
 /** Innenrand des Spielfelds, damit die Wände auch ohne Blöcke lesbar sind. */
 const WALL_WIDTH = 2;
@@ -22,16 +26,31 @@ const MARKER_RADIUS = 1.5;
 const MARKER_SPACING = 6;
 
 /**
- * Kapselfarben laut DECISIONS.md: die vier Markenfarben für die Power-ups des Designs,
- * neutral für das Extraleben. Die Icons folgen in M6; bis dahin trägt die Farbe.
+ * Kapseln laut DECISIONS.md: die vier Markenfarben für die Power-ups des Designs,
+ * neutral und invertiert für das Extraleben.
  */
-const CAPSULE_TONES: Readonly<Record<PowerUpKind, PaletteVar>> = {
-  wide: '--color-blue-500',
-  laser: '--color-red-500',
-  multi: '--color-yellow-500',
-  slow: '--color-green-500',
-  life: '--text',
+const CAPSULES: Readonly<
+  Record<PowerUpKind, { fill: PaletteVar; ink: PaletteVar; icon: IconName }>
+> = {
+  wide: { fill: '--color-blue-500', ink: '--color-neutral-950', icon: 'powerup-wide' },
+  laser: { fill: '--color-red-500', ink: '--color-neutral-950', icon: 'powerup-laser' },
+  multi: { fill: '--color-yellow-500', ink: '--color-neutral-950', icon: 'powerup-multi' },
+  slow: { fill: '--color-green-500', ink: '--color-neutral-950', icon: 'powerup-slow' },
+  life: { fill: '--text', ink: '--bg', icon: 'heart' },
 };
+
+/** Path2D braucht das DOM, deshalb erst beim ersten Zeichnen und dann zwischengespeichert. */
+const iconCache = new Map<IconName, Path2D>();
+
+function iconPath(name: IconName): Path2D {
+  let path = iconCache.get(name);
+  if (!path) {
+    path = new Path2D();
+    for (const d of ICON_PATHS[name]) path.addPath(new Path2D(d));
+    iconCache.set(name, path);
+  }
+  return path;
+}
 
 export interface Scene {
   readonly paddle: Paddle;
@@ -39,12 +58,21 @@ export interface Scene {
   readonly bricks: readonly Brick[];
   readonly capsules: readonly Capsule[];
   readonly bullets: readonly Bullet[];
-  /** Laser aktiv: Aufsätze auf dem Paddle zeichnen. */
-  readonly laserActive: boolean;
 }
 
-export function renderFrame(surface: Surface, palette: Palette, scene: Scene): void {
+export interface Decoration {
+  readonly effects: Effects;
+  readonly reducedMotion: boolean;
+}
+
+export function renderFrame(
+  surface: Surface,
+  palette: Palette,
+  scene: Scene,
+  decoration: Decoration,
+): void {
   const { ctx } = surface;
+  const { effects, reducedMotion } = decoration;
 
   ctx.fillStyle = palette['--play-bg'];
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
@@ -61,6 +89,9 @@ export function renderFrame(surface: Surface, palette: Palette, scene: Scene): v
   for (const brick of scene.bricks) {
     if (isAlive(brick)) drawBrick(ctx, palette, brick);
   }
+  for (const brick of effects.fading) drawFadingBrick(ctx, palette, brick, reducedMotion);
+
+  drawParticles(ctx, palette, effects);
 
   ctx.fillStyle = palette['--color-red-500'];
   for (const bullet of scene.bullets) {
@@ -68,43 +99,145 @@ export function renderFrame(surface: Surface, palette: Palette, scene: Scene): v
   }
 
   for (const capsule of scene.capsules) {
-    ctx.fillStyle = palette[CAPSULE_TONES[capsule.kind]];
-    ctx.beginPath();
-    ctx.roundRect(
-      capsule.x - POWERUP.capsuleWidth / 2,
-      capsule.y - POWERUP.capsuleHeight / 2,
-      POWERUP.capsuleWidth,
-      POWERUP.capsuleHeight,
-      POWERUP.capsuleHeight / 2,
-    );
-    ctx.fill();
+    drawCapsule(ctx, palette, capsule, effects.time, reducedMotion);
   }
 
-  const { paddle } = scene;
-  if (scene.laserActive) {
-    ctx.fillStyle = palette['--color-red-500'];
-    for (const x of muzzlePositions(paddle)) {
-      ctx.fillRect(
-        x - LASER.muzzleWidth / 2,
-        PADDLE.y - LASER.muzzleHeight,
-        LASER.muzzleWidth,
-        LASER.muzzleHeight,
-      );
-    }
-  }
+  drawPaddle(ctx, palette, scene.paddle, effects.muzzle);
 
-  ctx.fillStyle = palette['--paddle'];
-  ctx.beginPath();
-  ctx.roundRect(paddleLeft(paddle), PADDLE.y, paddle.width, PADDLE.height, PADDLE.radius);
-  ctx.fill();
-
-  // Ball-Trail und Partikel folgen in M6 mit der Design-Integration.
+  if (!reducedMotion) drawTrails(ctx, palette, scene.balls);
   ctx.fillStyle = palette['--ball'];
   for (const ball of scene.balls) {
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, BALL.radius, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function drawPaddle(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  paddle: Paddle,
+  muzzle: number,
+): void {
+  if (muzzle > 0) {
+    // Aufsatz blendet ein und wächst dabei von unten auf volle Höhe.
+    const progress = ease(muzzle);
+    const height =
+      LASER.muzzleHeight *
+      (CAPSULE_LOOK.muzzleStartScaleY + (1 - CAPSULE_LOOK.muzzleStartScaleY) * progress);
+    ctx.save();
+    ctx.globalAlpha = progress;
+    ctx.fillStyle = palette['--color-red-500'];
+    for (const x of muzzlePositions(paddle)) {
+      ctx.beginPath();
+      ctx.roundRect(x - LASER.muzzleWidth / 2, PADDLE.y - height, LASER.muzzleWidth, height, [
+        CAPSULE_LOOK.muzzleRadius,
+        CAPSULE_LOOK.muzzleRadius,
+        0,
+        0,
+      ]);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.fillStyle = palette['--paddle'];
+  ctx.beginPath();
+  ctx.roundRect(paddleLeft(paddle), PADDLE.y, paddle.width, PADDLE.height, PADDLE.radius);
+  ctx.fill();
+}
+
+/**
+ * Nachbild aus sechs Segmenten entlang des Bewegungsvektors (Motion-Spec). Aus der
+ * aktuellen Richtung gerechnet statt aus einer Positions-Historie: kurz nach einem
+ * Abprall zeigt der Trail damit schon in die neue Richtung, dafür gibt es keinen
+ * Zustand, der bei Multiball oder Lebensverlust aufgeräumt werden müsste.
+ */
+function drawTrails(ctx: CanvasRenderingContext2D, palette: Palette, balls: readonly Ball[]): void {
+  ctx.save();
+  ctx.fillStyle = palette['--ball'];
+  for (const ball of balls) {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (ball.docked || speed === 0) continue;
+    const dx = -ball.vx / speed;
+    const dy = -ball.vy / speed;
+    for (let i = 0; i < BALL.trailSegments; i++) {
+      const t = (i + 1) / BALL.trailSegments;
+      ctx.globalAlpha = BALL.trailOpacity * (1 - t);
+      const radius = BALL.radius * (1 - (1 - BALL.trailMinScale) * t);
+      const distance = (i + 1) * BALL.trailSpacing;
+      ctx.beginPath();
+      ctx.arc(ball.x + dx * distance, ball.y + dy * distance, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawParticles(ctx: CanvasRenderingContext2D, palette: Palette, effects: Effects): void {
+  if (effects.particles.length === 0) return;
+  ctx.save();
+  for (const particle of effects.particles) {
+    ctx.globalAlpha = particleOpacity(particle);
+    ctx.fillStyle = palette[particle.tone];
+    const half = particle.size / 2;
+    ctx.beginPath();
+    ctx.roundRect(
+      particle.x - half,
+      particle.y - half,
+      particle.size,
+      particle.size,
+      PARTICLES.cornerRadius,
+    );
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCapsule(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  capsule: Capsule,
+  time: number,
+  reducedMotion: boolean,
+): void {
+  const look = CAPSULES[capsule.kind];
+  const width = POWERUP.capsuleWidth;
+  const height = POWERUP.capsuleHeight;
+  const left = capsule.x - width / 2;
+  const top = capsule.y - height / 2;
+
+  // Puls 1 ↔ 0,7, alternierend; bei Reduced Motion volle Deckkraft.
+  let opacity = 1;
+  if (!reducedMotion) {
+    const phase = (time % CAPSULE_LOOK.pulsePeriod) / CAPSULE_LOOK.pulsePeriod;
+    const wave = 1 - Math.abs(phase * 2 - 1);
+    opacity = 1 - (1 - CAPSULE_LOOK.pulseMinOpacity) * wave;
+  }
+
+  ctx.save();
+  const halo = CAPSULE_LOOK.haloWidth;
+  ctx.globalAlpha = CAPSULE_LOOK.haloOpacity * opacity;
+  ctx.fillStyle = palette[look.fill];
+  ctx.beginPath();
+  ctx.roundRect(left - halo, top - halo, width + 2 * halo, height + 2 * halo, height / 2 + halo);
+  ctx.fill();
+
+  ctx.globalAlpha = opacity;
+  ctx.beginPath();
+  ctx.roundRect(left, top, width, height, height / 2);
+  ctx.fill();
+
+  const size = CAPSULE_LOOK.iconSize;
+  const scale = size / ICON_GRID;
+  ctx.translate(capsule.x - size / 2, capsule.y - size / 2);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = palette[look.ink];
+  ctx.lineWidth = CAPSULE_LOOK.iconStroke;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke(iconPath(look.icon));
+  ctx.restore();
 }
 
 function drawBrick(ctx: CanvasRenderingContext2D, palette: Palette, brick: Brick): void {
@@ -130,14 +263,62 @@ function drawBrick(ctx: CanvasRenderingContext2D, palette: Palette, brick: Brick
   drawHpMarkers(ctx, palette, brick);
 
   if (brick.flash > 0) {
-    ctx.save();
-    ctx.globalAlpha = 0.85 * (brick.flash / BRICK.hitFlashDuration);
-    ctx.fillStyle = palette['--brick-flash'];
-    ctx.beginPath();
-    ctx.roundRect(brick.x, brick.y, BRICK.width, BRICK.height, BRICK.radius);
-    ctx.fill();
-    ctx.restore();
+    drawFlash(ctx, palette, brick.x, brick.y, brick.flash / BRICK.hitFlashDuration);
   }
+}
+
+/**
+ * Zerstörung: wächst auf BRICK.destroyScale und blendet aus. Bei Reduced Motion nur
+ * ein weisser Flash auf dem Block-Rechteck, ohne Bewegung.
+ */
+function drawFadingBrick(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  brick: FadingBrick,
+  reducedMotion: boolean,
+): void {
+  const progress = Math.min(brick.age / fadeDuration(reducedMotion), 1);
+  if (reducedMotion) {
+    drawFlash(ctx, palette, brick.x, brick.y, 1 - progress);
+    return;
+  }
+
+  const eased = ease(progress);
+  const scale = 1 + (BRICK.destroyScale - 1) * eased;
+  const tones = HP_TONES[brick.maxHp] ?? HP_TONES[1];
+  if (!tones) return;
+
+  const width = BRICK.width * scale;
+  const height = BRICK.height * scale;
+  ctx.save();
+  ctx.globalAlpha = 1 - eased;
+  ctx.fillStyle = palette[tones[0]];
+  ctx.beginPath();
+  ctx.roundRect(
+    brick.x + (BRICK.width - width) / 2,
+    brick.y + (BRICK.height - height) / 2,
+    width,
+    height,
+    BRICK.radius,
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlash(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  x: number,
+  y: number,
+  strength: number,
+): void {
+  ctx.save();
+  ctx.globalAlpha = BRICK.hitFlashOpacity * strength;
+  ctx.fillStyle = palette['--brick-flash'];
+  ctx.beginPath();
+  ctx.roundRect(x, y, BRICK.width, BRICK.height, BRICK.radius);
+  ctx.fill();
+  ctx.restore();
 }
 
 /**

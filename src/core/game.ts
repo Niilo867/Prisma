@@ -62,7 +62,18 @@ export interface Point {
 export interface DestroyedBrick extends Point {
   readonly maxHp: number;
   readonly points: number;
+  /** Flugrichtung des Treffers, normiert: Ball vor dem Abprall oder Laser nach oben. */
+  readonly dirX: number;
+  readonly dirY: number;
 }
+
+/** Richtung eines Treffers, normiert. */
+interface Direction {
+  readonly x: number;
+  readonly y: number;
+}
+
+const LASER_DIRECTION: Direction = { x: 0, y: -1 };
 
 export interface CaughtPowerUp {
   readonly kind: PowerUpKind;
@@ -240,6 +251,9 @@ export class Game {
 
     const survivors: Ball[] = [];
     for (const ball of this.balls) {
+      // Die Richtung vor dem Schritt: nach dem Abprall zeigte sie vom Block weg.
+      const length = Math.hypot(ball.vx, ball.vy) || 1;
+      const incoming: Direction = { x: ball.vx / length, y: ball.vy / length };
       const result = stepBall(ball, dt, { paddle: this.paddle, bricks: this.bricks });
 
       if (result.paddleHits > 0) {
@@ -248,7 +262,7 @@ export class Game {
       }
       events.wallHits += result.wallHits;
 
-      for (const index of result.brickHits) this.damageBrick(index, events);
+      for (const index of result.brickHits) this.damageBrick(index, incoming, events);
 
       if (result.lost) events.ballsLost++;
       else survivors.push(ball);
@@ -310,7 +324,7 @@ export class Game {
   }
 
   /** Ein Treffer auf einen Block, egal ob von Ball oder Laser. */
-  private damageBrick(index: number, events: StepEvents): void {
+  private damageBrick(index: number, direction: Direction, events: StepEvents): void {
     const brick = this.bricks[index];
     if (!brick || !isAlive(brick)) return;
 
@@ -324,7 +338,13 @@ export class Game {
     }
 
     const points = registerBrickDestroyed(this.score, brick.maxHp);
-    events.bricksDestroyed.push({ ...center, maxHp: brick.maxHp, points });
+    events.bricksDestroyed.push({
+      ...center,
+      maxHp: brick.maxHp,
+      points,
+      dirX: direction.x,
+      dirY: direction.y,
+    });
 
     const kind = rollDrop(this.rng, this.dropChance);
     if (kind) {
@@ -376,7 +396,7 @@ export class Game {
         }
       });
 
-      if (target >= 0) this.damageBrick(target, events);
+      if (target >= 0) this.damageBrick(target, LASER_DIRECTION, events);
       else if (!isBulletGone(bullet)) remaining.push(bullet);
     }
     this.bullets = remaining;

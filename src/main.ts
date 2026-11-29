@@ -2,13 +2,17 @@ import './styles/base.css';
 import { FIELD, GRID_WIDTH } from './config';
 import { Game } from './core/game';
 import { FixedTimestepClock } from './core/loop';
+import { createRng } from './core/rng';
+import type { GameState } from './core/state-machine';
 import { InputState } from './input/input-state';
 import { attachKeyboard } from './input/keyboard';
 import { attachPointer } from './input/pointer';
 import { attachTouch } from './input/touch';
 import { ALL_LEVELS } from './levels';
 import { createSurface } from './render/canvas';
+import { Effects } from './render/effects';
 import { createHud } from './render/hud';
+import { watchMotion } from './render/motion';
 import { renderFrame } from './render/renderer';
 import { watchTheme } from './render/theme';
 import { createOverlays } from './ui/overlays';
@@ -31,7 +35,10 @@ function boot(): void {
   const theme = watchTheme();
   const input = new InputState();
   // Jede Partie bekommt eigene Drops; Tests setzen den Seed fest.
-  const game = new Game(ALL_LEVELS, { seed: Date.now() });
+  const seed = Date.now();
+  const game = new Game(ALL_LEVELS, { seed });
+  const effects = new Effects(createRng(seed ^ 0x5eed));
+  const motion = watchMotion();
   const hud = createHud(header);
   const overlays = createOverlays(stage);
   const clock = new FixedTimestepClock();
@@ -52,17 +59,31 @@ function boot(): void {
   });
   window.addEventListener('blur', suspend);
 
+  let previousState: GameState = game.machine.state;
+
   const frame = (timestampMs: number): void => {
     const timing = clock.frame(timestampMs / 1000);
+    const reducedMotion = motion.reduced;
 
     // Flanken einmal pro Frame, Physik in festen Schritten.
     game.handleInput(input.snapshot());
     for (let step = 0; step < timing.steps; step++) {
-      game.step(clock.stepSeconds);
+      effects.absorb(game.step(clock.stepSeconds), reducedMotion);
     }
     input.endFrame();
 
-    renderFrame(surface, theme.palette, game);
+    // Neues Level oder neues Spiel: Reste des alten Feldes verschwinden.
+    const state = game.machine.state;
+    if (state === 'ready' && previousState !== 'ready' && previousState !== 'paused') {
+      effects.clear();
+    }
+    previousState = state;
+
+    // Effekte laufen in Spielzeit: in der Pause steht alles still.
+    const effectTime = state === 'paused' ? 0 : timing.steps * clock.stepSeconds;
+    effects.update(effectTime, game.laserActive, reducedMotion);
+
+    renderFrame(surface, theme.palette, game, { effects, reducedMotion });
     hud.update(game);
     overlays.update(game);
 
