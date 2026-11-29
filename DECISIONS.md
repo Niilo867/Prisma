@@ -189,6 +189,34 @@ ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesicher
   `balls[0]` und könnte bei Multiball legitim ein Leben verlieren, was der
   Lösbarkeitstest als Fehler wertet.
 
+## Design-Integration (M6)
+
+- **Trail aus der Flugrichtung, nicht aus einer Positions-Historie.** Sechs Segmente
+  im Abstand von 6 px entgegen der aktuellen Geschwindigkeit. Direkt nach einem
+  Abprall zeigt der Trail damit schon in die neue Richtung. Dafür gibt es keinen
+  Zustand pro Ball, der bei Multiball oder Lebensverlust aufgeräumt werden müsste.
+- **Partikel-Streuung:** Die Hälfte fliegt im Kegel ± 60° um die Aufprallrichtung,
+  die andere Hälfte in alle Richtungen. „360°, gewichtet zur Aufprallrichtung“ lässt
+  die Gewichtung offen. Die Richtung ist die des Balls **vor** dem Abprall, beim
+  Laser nach oben.
+- **Abschlussbildschirm ohne „Genauigkeit“.** Das Design zeigt Blöcke, Zeit,
+  Genauigkeit und Multiplikator, definiert Genauigkeit aber nicht. Statt einer
+  erfundenen Kennzahl steht dort **Power-ups gefangen**. Der Multiplikator ist der
+  höchste, mit dem in diesem Level ein Block gezählt wurde.
+- **„Level neu starten“ setzt den Score auf den Stand beim Levelstart zurück, die
+  Leben nicht.** Sonst liessen sich verlorene Leben per Neustart zurückholen.
+- **„Nochmal“ nach dem Spielende** startet direkt eine neue Partie
+  (`gameOver → startGame`), ohne Umweg über das Menü.
+- **Leertaste und Enter auf einem Button gehören dem Button.** `input/keyboard.ts`
+  wertet sie dann nicht als Start, sonst liefe jede Overlay-Aktion doppelt.
+  Overlays fokussieren beim Öffnen ihren Hauptbutton.
+- **Das Overlay deckt genau das Canvas ab**, nicht den ganzen freien Platz. Das
+  Startmenü ist ein eigener Bildschirm ohne HUD.
+- **Bis M7 fehlen:** Einstellungen, Highscores und die Namenseingabe. Die Buttons
+  dafür erscheinen erst, wenn es den Speicher gibt, statt ins Leere zu führen.
+- **Das Menü verspricht keine Maussteuerung.** Der Hinweis im Design („← → oder Maus
+  steuert“) ist durch „Keine Maussteuerung“ überholt.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.
