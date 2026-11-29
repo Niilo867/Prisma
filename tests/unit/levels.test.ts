@@ -108,7 +108,7 @@ describe('parseLevel', () => {
 
 describe('alle Level sind lösbar', () => {
   it('spielt Level 1 bis 10 in Folge durch', () => {
-    const game = new Game(ALL_LEVELS);
+    const game = new Game(ALL_LEVELS, { dropChance: 0 });
     const rng = createRng(20260918);
     game.startGame();
 

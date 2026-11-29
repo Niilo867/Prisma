@@ -29,7 +29,7 @@ function tinyLevel(hp = 1): LevelDefinition {
 }
 
 function startedGame(levels: readonly LevelDefinition[]): Game {
-  const game = new Game(levels);
+  const game = new Game(levels, { dropChance: 0 });
   game.startGame();
   return game;
 }

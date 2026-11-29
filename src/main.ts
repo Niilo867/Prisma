@@ -30,7 +30,8 @@ function boot(): void {
   const surface = createSurface(canvas, stage);
   const theme = watchTheme();
   const input = new InputState();
-  const game = new Game(ALL_LEVELS);
+  // Jede Partie bekommt eigene Drops; Tests setzen den Seed fest.
+  const game = new Game(ALL_LEVELS, { seed: Date.now() });
   const hud = createHud(header);
   const overlays = createOverlays(stage);
   const clock = new FixedTimestepClock();
