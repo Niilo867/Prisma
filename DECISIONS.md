@@ -212,10 +212,42 @@ ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesicher
   Overlays fokussieren beim Öffnen ihren Hauptbutton.
 - **Das Overlay deckt genau das Canvas ab**, nicht den ganzen freien Platz. Das
   Startmenü ist ein eigener Bildschirm ohne HUD.
-- **Bis M7 fehlen:** Einstellungen, Highscores und die Namenseingabe. Die Buttons
-  dafür erscheinen erst, wenn es den Speicher gibt, statt ins Leere zu führen.
 - **Das Menü verspricht keine Maussteuerung.** Der Hinweis im Design („← → oder Maus
   steuert“) ist durch „Keine Maussteuerung“ überholt.
+
+## Speicher, Einstellungen, PWA (M7)
+
+- **Top 10 statt Top 5.** Der Plan sah fünf Plätze vor, Design 6.7 und 6.5 („Platz 3
+  von 10“) sind für zehn gestaltet. Visuelles nach Design.
+- **Ein Schlüssel, alles untrusted.** `prisma.save` enthält Version, Einstellungen und
+  Highscores. Kaputtes JSON ergibt den Grundzustand, ein kaputter Eintrag kostet nur
+  sich selbst. Schlägt das Schreiben fehl (privater Modus), läuft das Spiel ohne
+  Gedächtnis weiter.
+- **Reduced Motion hängt am Attribut `data-reduced-motion`, nicht an der
+  Media-Query.** Nur so kann der Schalter das System in **beide** Richtungen
+  überstimmen. `null` in der Einstellung heißt „System folgen“. Der Schalter zeigt den
+  wirksamen Zustand, auch wenn er vom System kommt.
+- **Einstellungen und Highscores sind Unterseiten, keine Spielzustände.** Die
+  Zustandsmaschine bleibt in `menu`, `paused` oder `gameOver`. „Zurück“ führt dorthin.
+  Esc in den Einstellungen aus der Pause setzt das Spiel fort, wie überall.
+- **Nach dem Speichern eines Highscores** zeigt das Spiel die Liste mit dem neuen
+  Eintrag hervorgehoben. Das Formular erscheint pro Spielende nur einmal.
+- **PWA mit `autoUpdate`.** Eine neue Version lädt still beim nächsten Start. Ein
+  Update-Dialog mitten im Level wäre störender als eine Runde mit der alten Version.
+- **Icons ohne C2PA-Metadaten.** Die Übergabe-SVGs tragen je rund 8 KB Signatur.
+  `public/` enthält bereinigte Kopien, die PNG-Icons sind aus dem SVG gerendert.
+
+## Audio
+
+- **Synthetisch, keine Dateien.** Oszillator plus Hüllkurve. Nichts zu laden, offline
+  ohne Zutun, und die Rezepte stehen als Zahlen in `config.ts` (`SOUNDS`).
+- **Ein Ton pro Art und Frame.** Zwei Blöcke an der Fuge oder acht Bälle an der Wand
+  werden nicht achtfach laut. Beim Zerstören klingt der höchste Combo-Ton, die Tonleiter
+  steigt um zwei Halbtöne pro Stufe.
+- **Lautstärke quadratisch.** Der Regler bei 50 klingt etwa halb so laut, nicht kaum
+  leiser als 100.
+- **Ton erst nach einer Nutzergeste** (Browser-Regel). Töne davor fallen weg, statt
+  sich anzustauen und beim ersten Klick gleichzeitig loszugehen.
 
 ## Offen (Balancing, keine Blocker)
 

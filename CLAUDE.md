@@ -24,11 +24,12 @@ src/
   entities/    ball.ts, paddle.ts, brick.ts, powerup.ts, bullet.ts
   systems/     physics.ts, collision.ts, powerups.ts, scoring.ts
   input/       keyboard.ts, pointer.ts, touch.ts, input-state.ts
-  render/      renderer.ts, particles.ts, hud.ts, theme.ts
-  audio/       synth.ts, sfx.ts
+  render/      renderer.ts, particles.ts, effects.ts, easing.ts, hud.ts, theme.ts,
+               motion.ts, icons.ts, canvas.ts
+  audio/       synth.ts (Web Audio), sfx.ts (Ereignisse → Töne, rein)
   levels/      level-01.json … level-10.json, schema.ts
   storage/     save.ts
-  ui/          menu.ts, overlays.ts, settings.ts
+  ui/          overlays.ts, settings.ts, highscores.ts, format.ts, icon.ts
   config.ts    alle Zahlenwerte
   main.ts
 tests/unit/    Vitest
