@@ -126,6 +126,18 @@ body {
   align-items: flex-end;
 }
 
+/* Platzhalter bis zu den Power-up-Ringen in M6: klein, rechtsbündig, darf umbrechen. */
+.hud__item--powerups {
+  align-items: flex-end;
+  max-width: 9em;
+}
+
+.hud__item--powerups .hud__value {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  text-align: right;
+}
+
 /* ---- Overlays ---- */
 .overlay {
   position: absolute;

@@ -1,7 +1,9 @@
-import { BALL, BRICK, FIELD, PADDLE } from '../config';
+import { BALL, BRICK, FIELD, LASER, PADDLE, POWERUP } from '../config';
 import type { Ball } from '../entities/ball';
 import { isAlive, type Brick } from '../entities/brick';
+import { muzzlePositions, type Bullet } from '../entities/bullet';
 import { paddleLeft, type Paddle } from '../entities/paddle';
+import type { Capsule, PowerUpKind } from '../entities/powerup';
 import type { Palette, PaletteVar } from './theme';
 import type { Surface } from './canvas';
 
@@ -19,10 +21,26 @@ const HP_TONES: Readonly<Record<number, readonly [PaletteVar, PaletteVar, Palett
 const MARKER_RADIUS = 1.5;
 const MARKER_SPACING = 6;
 
+/**
+ * Kapselfarben laut DECISIONS.md: die vier Markenfarben für die Power-ups des Designs,
+ * neutral für das Extraleben. Die Icons folgen in M6; bis dahin trägt die Farbe.
+ */
+const CAPSULE_TONES: Readonly<Record<PowerUpKind, PaletteVar>> = {
+  wide: '--color-blue-500',
+  laser: '--color-red-500',
+  multi: '--color-yellow-500',
+  slow: '--color-green-500',
+  life: '--text',
+};
+
 export interface Scene {
   readonly paddle: Paddle;
   readonly balls: readonly Ball[];
   readonly bricks: readonly Brick[];
+  readonly capsules: readonly Capsule[];
+  readonly bullets: readonly Bullet[];
+  /** Laser aktiv: Aufsätze auf dem Paddle zeichnen. */
+  readonly laserActive: boolean;
 }
 
 export function renderFrame(surface: Surface, palette: Palette, scene: Scene): void {
@@ -44,7 +62,37 @@ export function renderFrame(surface: Surface, palette: Palette, scene: Scene): v
     if (isAlive(brick)) drawBrick(ctx, palette, brick);
   }
 
+  ctx.fillStyle = palette['--color-red-500'];
+  for (const bullet of scene.bullets) {
+    ctx.fillRect(bullet.x - LASER.width / 2, bullet.y, LASER.width, LASER.height);
+  }
+
+  for (const capsule of scene.capsules) {
+    ctx.fillStyle = palette[CAPSULE_TONES[capsule.kind]];
+    ctx.beginPath();
+    ctx.roundRect(
+      capsule.x - POWERUP.capsuleWidth / 2,
+      capsule.y - POWERUP.capsuleHeight / 2,
+      POWERUP.capsuleWidth,
+      POWERUP.capsuleHeight,
+      POWERUP.capsuleHeight / 2,
+    );
+    ctx.fill();
+  }
+
   const { paddle } = scene;
+  if (scene.laserActive) {
+    ctx.fillStyle = palette['--color-red-500'];
+    for (const x of muzzlePositions(paddle)) {
+      ctx.fillRect(
+        x - LASER.muzzleWidth / 2,
+        PADDLE.y - LASER.muzzleHeight,
+        LASER.muzzleWidth,
+        LASER.muzzleHeight,
+      );
+    }
+  }
+
   ctx.fillStyle = palette['--paddle'];
   ctx.beginPath();
   ctx.roundRect(paddleLeft(paddle), PADDLE.y, paddle.width, PADDLE.height, PADDLE.radius);
