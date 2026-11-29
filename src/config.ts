@@ -162,6 +162,13 @@ export const CAPSULE_LOOK = {
 /** Bewegungskurve, entspricht --ease in tokens.css: cubic-bezier(0.2, 0, 0, 1). */
 export const EASE = { x1: 0.2, y1: 0, x2: 0, y2: 1 } as const;
 
+export const HUD = {
+  /** Countdown-Ring blinkt unter dieser Restzeit (Design-Tokens: warnUnder 3 s). */
+  ringWarnUnder: 3,
+  /** Score läuft in dieser Zeit zum neuen Wert hoch, entspricht --duration-transition. */
+  scoreCountDuration: 0.3,
+} as const;
+
 export const LEVELS = {
   count: 10,
   first: 1,

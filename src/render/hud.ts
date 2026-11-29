@@ -1,67 +1,202 @@
-import { LIVES } from '../config';
+import { HUD, LIVES } from '../config';
 import type { Game } from '../core/game';
 import { TIMED_POWERUPS, type TimedPowerUp } from '../entities/powerup';
-
-const POWERUP_LABELS: Readonly<Record<TimedPowerUp, string>> = {
-  wide: 'Breit',
-  laser: 'Laser',
-  slow: 'Zeitlupe',
-};
+import { createIcon } from '../ui/icon';
+import { ease } from './easing';
+import type { IconName } from './icons';
 
 /**
- * HUD als DOM über dem Canvas, nicht im Canvas (siehe DECISIONS.md). Damit ist es
- * für Screenreader lesbar und skaliert mit der Textgrösse des Systems.
- * Die gestalterische Ausarbeitung samt Power-up-Ringen folgt in M6; bis dahin stehen
- * aktive Power-ups mit ganzen Restsekunden als Text da.
+ * HUD als DOM über dem Canvas, nicht im Canvas (siehe DECISIONS.md): Score, Leben,
+ * Level, Countdown-Ringe der aktiven Power-ups und ein Pause-Button.
+ *
+ * Vorgelesen wird nur eine eigene, unsichtbare Statuszeile, und nur bei Level- oder
+ * Lebenswechsel. Score und Ringe ändern sich jeden Frame und würden den
+ * Screenreader zuschütten.
  */
 export interface Hud {
-  update(game: Game): void;
+  update(game: Game, dt: number, reducedMotion: boolean): void;
 }
 
-export function createHud(container: HTMLElement): Hud {
+export interface HudOptions {
+  readonly onPause: () => void;
+}
+
+const RINGS: Readonly<Record<TimedPowerUp, { label: string; icon: IconName; color: string }>> = {
+  wide: { label: 'Breites Paddle', icon: 'powerup-wide', color: 'var(--color-blue-500)' },
+  laser: { label: 'Laser', icon: 'powerup-laser', color: 'var(--color-red-500)' },
+  slow: { label: 'Slow Motion', icon: 'powerup-slow', color: 'var(--color-green-500)' },
+};
+
+const numbers = new Intl.NumberFormat('de-DE');
+
+export function formatScore(value: number): string {
+  return numbers.format(Math.round(value));
+}
+
+export function createHud(container: HTMLElement, options: HudOptions): Hud {
   container.classList.add('hud');
+  container.removeAttribute('aria-live');
   container.replaceChildren();
 
-  const level = item(container, 'Level');
-  const score = item(container, 'Punkte');
-  const lives = item(container, 'Leben');
-  const powerUps = item(container, 'Power-ups');
-  powerUps.parentElement?.classList.add('hud__item--powerups');
+  const score = group(container, 'Score', 'hud__group--score');
+  const scoreValue = value(score, 'hud__score num');
+  const comboValue = value(score, 'hud__combo num');
 
-  let lastSignature = '';
+  const livesGroup = group(container, 'Leben', 'hud__group--lives');
+  const lifeRow = document.createElement('div');
+  lifeRow.className = 'hud__lives';
+  livesGroup.append(lifeRow);
+
+  const levelGroup = group(container, 'Level', 'hud__group--level');
+  const levelValue = value(levelGroup, 'hud__level num');
+
+  const tools = document.createElement('div');
+  tools.className = 'hud__tools';
+  container.append(tools);
+
+  const rings = new Map<TimedPowerUp, HTMLElement>();
+  for (const kind of TIMED_POWERUPS) {
+    const look = RINGS[kind];
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    ring.hidden = true;
+    ring.setAttribute('role', 'img');
+    ring.setAttribute('aria-label', look.label);
+    ring.style.setProperty('--ring-color', look.color);
+    ring.append(createIcon(look.icon, 'ring__icon'));
+    tools.append(ring);
+    rings.set(kind, ring);
+  }
+
+  const pause = document.createElement('button');
+  pause.type = 'button';
+  pause.className = 'btn btn--icon hud__pause';
+  pause.setAttribute('aria-label', 'Pause');
+  pause.append(createIcon('pause'));
+  pause.addEventListener('click', () => {
+    options.onPause();
+    pause.blur();
+  });
+  tools.append(pause);
+
+  const status = document.createElement('p');
+  status.className = 'visually-hidden';
+  status.setAttribute('aria-live', 'polite');
+  container.append(status);
+
+  /** Gezeigter Score läuft dem echten hinterher. */
+  let shownScore = 0;
+  let countFrom = 0;
+  let countTarget = 0;
+  let countAge: number = HUD.scoreCountDuration;
+  let lastScoreText = '';
+  let lastCombo = -1;
+  let lastLives = -1;
+  let lastLevel = -1;
+  /** Gesamtdauer je Ring: wächst bei Verlängerung, damit der Ring nicht überläuft. */
+  const totals: Record<TimedPowerUp, number> = { wide: 0, laser: 0, slow: 0 };
 
   return {
-    update(game) {
-      const combo = game.score.combo > 1 ? ` ×${String(game.score.combo)}` : '';
-      const active = TIMED_POWERUPS.filter((kind) => game.powerUps.timers[kind] > 0)
-        .map((kind) => `${POWERUP_LABELS[kind]} ${String(Math.ceil(game.powerUps.timers[kind]))}`)
-        .join(' · ');
-      const signature = [game.level, game.score.score, game.score.lives, combo, active].join('|');
-      // Das HUD hängt an aria-live: nur schreiben, wenn sich etwas geändert hat,
-      // sonst plappert der Screenreader jeden Frame.
-      if (signature === lastSignature) return;
-      lastSignature = signature;
+    update(game, dt, reducedMotion) {
+      // Score: in 300 ms mit --ease zum Ziel, bei Reduced Motion sofort.
+      const target = game.score.score;
+      if (target !== countTarget) {
+        countFrom = target < countTarget ? target : shownScore;
+        countTarget = target;
+        countAge = 0;
+      }
+      countAge += dt;
+      const progress = reducedMotion ? 1 : Math.min(countAge / HUD.scoreCountDuration, 1);
+      shownScore = countFrom + (countTarget - countFrom) * ease(progress);
+      const scoreText = formatScore(shownScore);
+      if (scoreText !== lastScoreText) {
+        scoreValue.textContent = scoreText;
+        lastScoreText = scoreText;
+      }
 
-      level.textContent = String(game.level);
-      score.textContent = `${String(game.score.score)}${combo}`;
-      lives.textContent = '♥'.repeat(game.score.lives).padEnd(LIVES.start, '·');
-      powerUps.textContent = active || '–';
+      const combo = game.score.combo;
+      if (combo !== lastCombo) {
+        comboValue.textContent = combo > 1 ? `×${String(combo)}` : '';
+        lastCombo = combo;
+      }
+
+      const lives = game.score.lives;
+      const level = game.level;
+      if (lives !== lastLives) {
+        renderLives(lifeRow, lives, lastLives, reducedMotion);
+      }
+      if (level !== lastLevel) levelValue.textContent = String(level).padStart(2, '0');
+      if (lives !== lastLives || level !== lastLevel) {
+        status.textContent = `Level ${String(level)}, ${String(lives)} Leben`;
+        lastLives = lives;
+        lastLevel = level;
+      }
+
+      for (const kind of TIMED_POWERUPS) {
+        const ring = rings.get(kind);
+        if (!ring) continue;
+        const remaining = game.powerUps.timers[kind];
+        if (remaining <= 0) {
+          totals[kind] = 0;
+          ring.hidden = true;
+          continue;
+        }
+        if (remaining > totals[kind]) totals[kind] = remaining;
+        ring.hidden = false;
+        // Reduced Motion: der Ring springt in ganzen Sekunden statt zu fliessen.
+        const shown = reducedMotion ? Math.ceil(remaining) : remaining;
+        const fraction = Math.min(shown / totals[kind], 1);
+        ring.style.setProperty('--progress', fraction.toFixed(4));
+        ring.classList.toggle('ring--warn', remaining < HUD.ringWarnUnder);
+      }
+
+      const running = game.machine.state === 'playing' || game.machine.state === 'ready';
+      pause.hidden = !running;
     },
   };
 }
 
-function item(container: HTMLElement, label: string): HTMLElement {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'hud__item';
+/**
+ * Leben als Punkte: mindestens LIVES.start Plätze, leere als Mulde. Ein gerade
+ * verlorenes Leben spielt seine Animation (1 → 1,3 → 0), dann wird es zur Mulde.
+ */
+function renderLives(
+  row: HTMLElement,
+  lives: number,
+  before: number,
+  reducedMotion: boolean,
+): void {
+  const slots = Math.min(Math.max(LIVES.start, lives), LIVES.max);
+  row.replaceChildren();
+  for (let i = 0; i < slots; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'hud__life';
+    if (i < lives) dot.classList.add('hud__life--full');
+    else if (!reducedMotion && before > lives && i < before) {
+      dot.classList.add('hud__life--losing');
+      dot.addEventListener('animationend', () => {
+        dot.classList.remove('hud__life--losing');
+      });
+    }
+    row.append(dot);
+  }
+  row.setAttribute('aria-label', `${String(lives)} Leben`);
+}
 
+function group(container: HTMLElement, label: string, modifier: string): HTMLElement {
+  const wrapper = document.createElement('div');
+  wrapper.className = `hud__group ${modifier}`;
   const caption = document.createElement('span');
   caption.className = 'hud__label';
   caption.textContent = label;
-
-  const value = document.createElement('span');
-  value.className = 'hud__value num';
-
-  wrapper.append(caption, value);
+  wrapper.append(caption);
   container.append(wrapper);
-  return value;
+  return wrapper;
+}
+
+function value(parent: HTMLElement, className: string): HTMLElement {
+  const element = document.createElement('span');
+  element.className = className;
+  parent.append(element);
+  return element;
 }

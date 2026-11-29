@@ -39,7 +39,11 @@ function boot(): void {
   const game = new Game(ALL_LEVELS, { seed });
   const effects = new Effects(createRng(seed ^ 0x5eed));
   const motion = watchMotion();
-  const hud = createHud(header);
+  const hud = createHud(header, {
+    onPause: () => {
+      input.trigger('pause');
+    },
+  });
   const overlays = createOverlays(stage);
   const clock = new FixedTimestepClock();
 
@@ -84,7 +88,7 @@ function boot(): void {
     effects.update(effectTime, game.laserActive, reducedMotion);
 
     renderFrame(surface, theme.palette, game, { effects, reducedMotion });
-    hud.update(game);
+    hud.update(game, timing.steps * clock.stepSeconds, reducedMotion);
     overlays.update(game);
 
     requestAnimationFrame(frame);
