@@ -28,7 +28,7 @@ export default tseslint.config(
     rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' },
   },
   {
-    files: ['vite.config.ts', 'playwright.config.ts'],
+    files: ['vite.config.ts', 'playwright.config.ts', 'playwright.screenshot.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

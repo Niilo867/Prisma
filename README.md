@@ -1,7 +1,21 @@
-# PRISMA
+<p align="center">
+  <img src="public/app-icon.svg" alt="" width="96" height="96" />
+</p>
 
-Breakout im Browser. Zehn Level, fünf Power-ups, offline spielbar und als App installierbar.
-Gebaut mit Vite, TypeScript und Canvas 2D, ohne Game-Engine.
+<h1 align="center">PRISMA</h1>
+
+<p align="center">
+  Breakout im Browser. Zehn Level, fünf Power-ups, offline spielbar und als App installierbar.<br />
+  Gebaut mit Vite, TypeScript und Canvas 2D, ohne Game-Engine.
+</p>
+
+<p align="center">
+  <img src="docs/menu.png" alt="Startmenü" width="250" />
+  &nbsp;
+  <img src="docs/play.png" alt="Level 8 im Spiel mit Ball und fallendem Power-up" width="250" />
+  &nbsp;
+  <img src="docs/pause.png" alt="Pause über Level 10" width="250" />
+</p>
 
 ## Spielen
 
@@ -30,6 +44,7 @@ npm run dev        # Dev-Server
 npm run verify     # Lint, Typecheck, Unit-Tests
 npm run test:e2e   # Playwright gegen den Produktionsbuild
 npm run build      # Produktionsbuild nach dist/
+npm run screenshot # Bilder für die README nach docs/
 ```
 
 Vor dem ersten E2E-Lauf einmal den Browser holen: `npx playwright install chromium`.
