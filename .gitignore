@@ -8,3 +8,6 @@ playwright-report/
 *.local
 .DS_Store
 *.tsbuildinfo
+
+# Local Claude Code files and the design handoff; not part of the repo
+.claude/
