@@ -209,7 +209,7 @@ export class SaveStore {
   readonly data: SaveData;
 
   constructor(private readonly backend: KeyValueStore | null) {
-    let raw: string | null = null;
+    let raw: string | null;
     try {
       raw = backend?.getItem(STORAGE.key) ?? null;
     } catch {
