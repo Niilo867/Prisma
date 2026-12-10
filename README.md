@@ -5,56 +5,60 @@
 <h1 align="center">PRISMA</h1>
 
 <p align="center">
-  Breakout im Browser. Zehn Level, fünf Power-ups, offline spielbar und als App installierbar.<br />
-  Gebaut mit Vite, TypeScript und Canvas 2D, ohne Game-Engine.
+  Breakout in the browser. Ten levels, five power-ups, playable offline and installable as an app.<br />
+  Built with Vite, TypeScript and Canvas 2D, no game engine.
 </p>
 
 <p align="center">
-  <img src="docs/menu.png" alt="Startmenü" width="250" />
+  <img src="docs/menu.png" alt="Main menu" width="250" />
   &nbsp;
-  <img src="docs/play.png" alt="Level 8 im Spiel mit Ball und fallendem Power-up" width="250" />
+  <img src="docs/play.png" alt="Level 8 in play with the ball and a falling power-up" width="250" />
   &nbsp;
-  <img src="docs/pause.png" alt="Pause über Level 10" width="250" />
+  <img src="docs/pause.png" alt="Pause screen over level 10" width="250" />
 </p>
 
-## Spielen
+## How to play
 
-| Aktion         | Tastatur             | Touch / Maus             |
-| -------------- | -------------------- | ------------------------ |
-| Paddle bewegen | ← → oder A / D       | auf dem Spielfeld ziehen |
-| Ball starten   | Leertaste oder Enter | tippen / klicken         |
-| Laser abfeuern | Leertaste oder Enter | tippen / klicken         |
-| Pause          | P oder Esc           | Pause-Knopf oben rechts  |
+| Action      | Keyboard       | Touch / mouse           |
+| ----------- | -------------- | ----------------------- |
+| Move paddle | ← → or A / D   | drag on the playfield   |
+| Launch ball | Space or Enter | tap / click             |
+| Fire laser  | Space or Enter | tap / click             |
+| Pause       | P or Esc       | pause button, top right |
 
-Die Maus steuert das Paddle bewusst nicht, ein Klick startet nur den Ball und feuert den
-Laser (siehe [DECISIONS.md](DECISIONS.md)).
+The mouse deliberately does not move the paddle; a click only launches the ball and fires
+the laser.
 
-**Power-ups:** breites Paddle, Multiball, Laser, Slow Motion, Extraleben.
+**Power-ups:** wide paddle, multiball, laser, slow motion, extra life.
 
-Fortschritt, Highscores und Einstellungen (Ton, Theme, reduzierte Bewegung) bleiben im
-Browser gespeichert.
+Progress, high scores and settings (sound, theme, reduced motion) are stored in the
+browser. The game's interface is in German.
 
-## Entwickeln
+## Development
 
-Voraussetzung: Node.js 24 oder neuer, empfohlen 26 (siehe `.nvmrc`).
+Requires Node.js 24 or newer, 26 recommended (see `.nvmrc`).
 
 ```bash
 npm install
-npm run dev        # Dev-Server
-npm run verify     # Lint, Typecheck, Unit-Tests
-npm run test:e2e   # Playwright gegen den Produktionsbuild
-npm run build      # Produktionsbuild nach dist/
-npm run screenshot # Bilder für die README nach docs/
+npm run dev        # dev server
+npm run verify     # lint, typecheck, unit tests
+npm run test:e2e   # Playwright against the production build
+npm run build      # production build to dist/
+npm run screenshot # README images to docs/
 ```
 
-Vor dem ersten E2E-Lauf einmal den Browser holen: `npx playwright install chromium`.
+Before the first E2E run, install the browser once: `npx playwright install chromium`.
 
-Aufbau, Regeln und Architektur stehen in [CLAUDE.md](CLAUDE.md), die verbindlichen
-Entscheidungen in [DECISIONS.md](DECISIONS.md).
+Architecture and project rules are in [CLAUDE.md](CLAUDE.md), design decisions in
+[DECISIONS.md](DECISIONS.md) (both in German).
 
-## Veröffentlichen
+## Deployment
 
-Ein Push auf `main` prüft und baut das Spiel und veröffentlicht es über GitHub Pages
-(`.github/workflows/pages.yml`). Einmalig im Repository unter **Settings → Pages →
-Source** „GitHub Actions“ auswählen. Das Spiel liegt dann unter
+Every push to `main` is checked, built and published to GitHub Pages
+(`.github/workflows/pages.yml`). One-time setup: in the repository, set **Settings → Pages
+→ Source** to “GitHub Actions”. The game is then served at
 `https://<name>.github.io/<repo>/`.
+
+## License
+
+[MIT](LICENSE)
