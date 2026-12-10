@@ -33,3 +33,10 @@ npm run build      # Produktionsbuild nach dist/
 
 Aufbau, Regeln und Architektur stehen in [CLAUDE.md](CLAUDE.md), die verbindlichen
 Entscheidungen in [DECISIONS.md](DECISIONS.md).
+
+## Veröffentlichen
+
+Ein Push auf `main` prüft und baut das Spiel und veröffentlicht es über GitHub Pages
+(`.github/workflows/pages.yml`). Einmalig im Repository unter **Settings → Pages →
+Source** „GitHub Actions“ auswählen. Das Spiel liegt dann unter
+`https://<name>.github.io/<repo>/`.
