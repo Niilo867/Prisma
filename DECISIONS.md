@@ -271,6 +271,23 @@ ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesicher
 - **Ton erst nach einer Nutzergeste** (Browser-Regel). Töne davor fallen weg, statt
   sich anzustauen und beim ersten Klick gleichzeitig loszugehen.
 
+## E2E-Tests und Veröffentlichung (M8)
+
+- **Gegen den Produktionsbuild, nicht den Dev-Server.** `vite preview` liefert `dist/`
+  aus, so wie GitHub Pages. Nur dort gibt es Service Worker und Manifest.
+- **Über das DOM, nicht über Canvas-Pixel.** Overlays und HUD sind DOM, Rollen und
+  Beschriftungen reichen für jeden Ablauf. Das Spiel bekommt keinen Test-Hook auf
+  `window`; die Spiellogik ist durch die Unit-Tests abgedeckt.
+- **Game Over mit virtueller Uhr.** Ein vorab gespeicherter Durchgang mit einem Leben,
+  `page.clock` für festen Seed und Schnelllauf. Der Test dauert Sekunden und ist
+  reproduzierbar.
+- **Nur Chromium,** als Desktop und Pixel 7. Firefox und WebKit kosten in der CI viel
+  Zeit und finden bei Canvas 2D und DOM-Overlays wenig Neues.
+- **E2E gehört nicht zu `verify`.** Es braucht Build und Browser; die CI führt es als
+  eigenen Job aus.
+- **GitHub Pages** veröffentlicht bei jedem Push auf `main`, erst nach grünem `verify`.
+  `base: './'` macht den Unterpfad `/<repo>/` ohne Einstellung möglich.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.

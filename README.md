@@ -28,8 +28,11 @@ Voraussetzung: Node.js 22 oder neuer.
 npm install
 npm run dev        # Dev-Server
 npm run verify     # Lint, Typecheck, Unit-Tests
+npm run test:e2e   # Playwright gegen den Produktionsbuild
 npm run build      # Produktionsbuild nach dist/
 ```
+
+Vor dem ersten E2E-Lauf einmal den Browser holen: `npx playwright install chromium`.
 
 Aufbau, Regeln und Architektur stehen in [CLAUDE.md](CLAUDE.md), die verbindlichen
 Entscheidungen in [DECISIONS.md](DECISIONS.md).

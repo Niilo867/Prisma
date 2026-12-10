@@ -33,7 +33,7 @@ src/
   config.ts    alle Zahlenwerte
   main.ts
 tests/unit/    Vitest
-tests/e2e/     Playwright (ab M8)
+tests/e2e/     Playwright gegen vite preview (Desktop Chrome, Pixel 7)
 ```
 
 ## Architektur-Eckpunkte
@@ -69,9 +69,10 @@ Kurzfassung: Geometrie nach Plan, Farben/Motion/Partikel/Punkte nach Design, fü
 
 ## Befehle
 
-| Befehl           | Zweck                        |
-| ---------------- | ---------------------------- |
-| `npm run dev`    | Dev-Server                   |
-| `npm run build`  | Typecheck + Produktionsbuild |
-| `npm test`       | Unit-Tests                   |
-| `npm run verify` | lint + typecheck + test      |
+| Befehl             | Zweck                        |
+| ------------------ | ---------------------------- |
+| `npm run dev`      | Dev-Server                   |
+| `npm run build`    | Typecheck + Produktionsbuild |
+| `npm test`         | Unit-Tests                   |
+| `npm run verify`   | lint + typecheck + test      |
+| `npm run test:e2e` | Playwright gegen den Build   |
