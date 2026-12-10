@@ -29,7 +29,8 @@ src/
   audio/       synth.ts (Web Audio), sfx.ts (Ereignisse → Töne, rein)
   levels/      level-01.json … level-10.json, schema.ts
   storage/     save.ts
-  ui/          overlays.ts, settings.ts, highscores.ts, format.ts, icon.ts
+  ui/          overlays.ts, settings.ts, highscores.ts, format.ts, icon.ts,
+               i18n.ts (UI text en/de)
   config.ts    alle Zahlenwerte
   main.ts
 tests/unit/    Vitest

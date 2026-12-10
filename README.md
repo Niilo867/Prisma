@@ -31,8 +31,9 @@ the laser.
 
 **Power-ups:** wide paddle, multiball, laser, slow motion, extra life.
 
-Progress, high scores and settings (sound, theme, reduced motion) are stored in the
-browser. The game's interface is in German.
+Progress, high scores and settings (sound, theme, reduced motion, language) are stored in
+the browser. The interface is available in English and German; it follows the browser
+language and can be switched in the settings.
 
 ## Development
 

@@ -288,6 +288,26 @@ ist damit ein echter Fehler und kein Testartefakt, und genau das wird zugesicher
 - **GitHub Pages** veröffentlicht bei jedem Push auf `main`, erst nach grünem `verify`.
   `base: './'` macht den Unterpfad `/<repo>/` ohne Einstellung möglich.
 
+## Interface language (English and German)
+
+_Written in English: from here on, repository text is English._
+
+- **English is the default.** The README is English, so visitors from GitHub expect an
+  English game. German players still get German: the setting "System" takes the first
+  browser language the game speaks (`de-AT` counts as German), otherwise English.
+- **All text lives in `src/ui/i18n.ts`**, one table per language. The `Strings` type
+  forces both tables to provide every key, so a missing translation is a type error.
+  Plural forms are functions (`1 life`, `3 lives`).
+- **The language is a setting like the theme** (System / English / Deutsch) and applies
+  at once: the open screen redraws, the HUD relabels, `<html lang>` follows. Language
+  names stay in their own language, so the way back is always readable.
+- **Numbers follow the language:** `18,600` in English, `18.600` in German.
+- **The inline bootstrap in `index.html` sets `lang`** before the first paint, with the
+  same rule as `resolveLocale`. The manifest is English; it cannot switch languages.
+- **E2E tests run with an English browser** (`locale: 'en-US'`); `language.spec.ts`
+  covers German, switching, and the English fallback for other languages.
+- Level names in the level files stay German; they are not shown in the interface.
+
 ## Offen (Balancing, keine Blocker)
 
 - **`BALL.maxSpeed` = 720 px/s wird nie erreicht.** 420 × 1,04⁹ = 598 px/s in Level 10.
