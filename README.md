@@ -1,0 +1,35 @@
+# PRISMA
+
+Breakout im Browser. Zehn Level, fünf Power-ups, offline spielbar und als App installierbar.
+Gebaut mit Vite, TypeScript und Canvas 2D, ohne Game-Engine.
+
+## Spielen
+
+| Aktion         | Tastatur             | Touch / Maus             |
+| -------------- | -------------------- | ------------------------ |
+| Paddle bewegen | ← → oder A / D       | auf dem Spielfeld ziehen |
+| Ball starten   | Leertaste oder Enter | tippen / klicken         |
+| Laser abfeuern | Leertaste oder Enter | tippen / klicken         |
+| Pause          | P oder Esc           | Pause-Knopf oben rechts  |
+
+Die Maus steuert das Paddle bewusst nicht, ein Klick startet nur den Ball und feuert den
+Laser (siehe [DECISIONS.md](DECISIONS.md)).
+
+**Power-ups:** breites Paddle, Multiball, Laser, Slow Motion, Extraleben.
+
+Fortschritt, Highscores und Einstellungen (Ton, Theme, reduzierte Bewegung) bleiben im
+Browser gespeichert.
+
+## Entwickeln
+
+Voraussetzung: Node.js 22 oder neuer.
+
+```bash
+npm install
+npm run dev        # Dev-Server
+npm run verify     # Lint, Typecheck, Unit-Tests
+npm run build      # Produktionsbuild nach dist/
+```
+
+Aufbau, Regeln und Architektur stehen in [CLAUDE.md](CLAUDE.md), die verbindlichen
+Entscheidungen in [DECISIONS.md](DECISIONS.md).
