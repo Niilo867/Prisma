@@ -22,7 +22,7 @@ Browser gespeichert.
 
 ## Entwickeln
 
-Voraussetzung: Node.js 22 oder neuer.
+Voraussetzung: Node.js 24 oder neuer, empfohlen 26 (siehe `.nvmrc`).
 
 ```bash
 npm install
