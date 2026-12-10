@@ -5,6 +5,7 @@ import type { IconName } from '../render/icons';
 import { rankFor, type SaveStore, type Settings } from '../storage/save';
 import { formatScore, formatTime } from './format';
 import { createHighscoresView } from './highscores';
+import type { Strings } from './i18n';
 import { createIcon } from './icon';
 import { createSettingsView } from './settings';
 
@@ -42,6 +43,8 @@ export interface OverlayContext {
   /** Level des fortsetzbaren Durchgangs, oder null, wenn es keinen gibt. */
   readonly continueLevel: () => number | null;
   readonly resetProgress: () => void;
+  /** Text in the current language; a change redraws the open screen. */
+  readonly strings: () => Strings;
 }
 
 type View = 'main' | 'settings' | 'highscores';
@@ -107,7 +110,8 @@ export function createOverlays(
         lastState = state;
       }
 
-      const key = `${state}|${String(game.won)}|${String(game.level)}|${view}|${String(revision)}`;
+      const s = context.strings();
+      const key = `${state}|${String(game.won)}|${String(game.level)}|${view}|${String(revision)}|${s.locale}`;
       if (key === lastKey) return;
       lastKey = key;
 
@@ -123,13 +127,15 @@ export function createOverlays(
           hasProgress: context.continueLevel() !== null,
           onResetProgress: context.resetProgress,
           onBack: back,
+          strings: s,
         });
-        card = { ...settings, label: 'Einstellungen', screen: true };
+        card = { ...settings, label: s.settings.title, screen: true };
       } else if (view === 'highscores') {
-        const list = createHighscoresView(context.store.highscores, savedRank, back);
-        card = { ...list, label: 'Highscores', screen: true };
+        const list = createHighscoresView(context.store.highscores, savedRank, back, s);
+        card = { ...list, label: s.highscores.title, screen: true };
       } else {
         card = mainCard(state, game, actions, {
+          strings: s,
           store: context.store,
           continueLevel: context.continueLevel(),
           savedRank,
@@ -174,6 +180,7 @@ function close(root: HTMLElement): void {
 }
 
 interface MainContext {
+  readonly strings: Strings;
   readonly store: SaveStore;
   readonly continueLevel: number | null;
   readonly savedRank: number | null;
@@ -194,7 +201,7 @@ function mainCard(
     case 'paused':
       return pause(actions, context);
     case 'levelComplete':
-      return levelComplete(game, actions);
+      return levelComplete(game, actions, context.strings);
     case 'gameOver':
       return gameOver(game, actions, context);
     case 'ready':
@@ -204,10 +211,11 @@ function mainCard(
 }
 
 function menu(actions: OverlayActions, context: MainContext): Card {
+  const s = context.strings;
   const element = div('menu');
 
   const head = div('menu__head');
-  const kicker = text('div', 'menu__kicker', 'Breakout');
+  const kicker = text('div', 'menu__kicker', s.menu.kicker);
   const title = text('h1', 'menu__title', 'PRISMA');
   const bars = div('menu__bars');
   for (const color of ['red', 'yellow', 'green', 'blue']) {
@@ -220,24 +228,28 @@ function menu(actions: OverlayActions, context: MainContext): Card {
   const resume = context.continueLevel;
   const play =
     resume === null
-      ? menuButton('menu__play', 'Spielen', `Level ${String(LEVELS.first)}`)
-      : menuButton('menu__play', 'Weiter', `Level ${String(resume)}`);
+      ? menuButton('menu__play', s.menu.play, s.level(String(LEVELS.first)))
+      : menuButton('menu__play', s.menu.continue, s.level(String(resume)));
   play.addEventListener('click', resume === null ? actions.newGame : actions.continueGame);
   items.append(play);
 
   if (resume !== null) {
-    const fresh = menuButton('menu__item', 'Neues Spiel', `Level ${String(LEVELS.first)}`);
+    const fresh = menuButton('menu__item', s.menu.newGame, s.level(String(LEVELS.first)));
     fresh.addEventListener('click', actions.newGame);
     items.append(fresh);
   }
 
   const best = context.store.highscores[0];
-  const scores = menuButton('menu__item', 'Highscores', best ? formatScore(best.score) : '–');
+  const scores = menuButton(
+    'menu__item',
+    s.menu.highscores,
+    best ? formatScore(best.score, s.locale) : '–',
+  );
   scores.addEventListener('click', () => {
     context.open('highscores');
   });
 
-  const settings = menuButton('menu__item', 'Einstellungen');
+  const settings = menuButton('menu__item', s.menu.settings);
   settings.append(createIcon('chevron-right', 'icon menu__chevron'));
   settings.addEventListener('click', () => {
     context.open('settings');
@@ -246,13 +258,13 @@ function menu(actions: OverlayActions, context: MainContext): Card {
 
   const hints = div('menu__hints');
   hints.append(
-    text('span', '', resume === null ? 'Leertaste startet' : 'Leertaste setzt fort'),
-    text('span', '', '← → oder A/D steuert'),
-    text('span', '', 'Auf dem Handy: ziehen'),
+    text('span', '', resume === null ? s.menu.hintStart : s.menu.hintContinue),
+    text('span', '', s.menu.hintKeys),
+    text('span', '', s.menu.hintTouch),
   );
 
   element.append(head, items, hints);
-  return { element, label: 'Startmenü', screen: true, focus: play };
+  return { element, label: s.menu.label, screen: true, focus: play };
 }
 
 function menuButton(className: string, label: string, meta?: string): HTMLButtonElement {
@@ -265,42 +277,43 @@ function menuButton(className: string, label: string, meta?: string): HTMLButton
 }
 
 function pause(actions: OverlayActions, context: MainContext): Card {
+  const s = context.strings;
   const { element, buttons } = dialog(
-    [text('h2', 'dialog__title', 'Pausiert'), text('p', 'dialog__hint', 'Esc setzt fort.')],
+    [text('h2', 'dialog__title', s.pause.title), text('p', 'dialog__hint', s.pause.hint)],
     [
-      { label: 'Weiter', variant: 'primary', icon: 'play', action: actions.resume },
+      { label: s.pause.resume, variant: 'primary', icon: 'play', action: actions.resume },
       {
-        label: 'Level neu starten',
+        label: s.pause.restart,
         variant: 'secondary',
         icon: 'restart',
         action: actions.restartLevel,
       },
       {
-        label: 'Einstellungen',
+        label: s.pause.settings,
         variant: 'ghost',
         icon: 'gear',
         action: () => {
           context.open('settings');
         },
       },
-      { label: 'Hauptmenü', variant: 'ghost', icon: 'home', action: actions.toMenu },
+      { label: s.pause.mainMenu, variant: 'ghost', icon: 'home', action: actions.toMenu },
     ],
     'dialog--narrow dialog--stack',
   );
-  return { element, label: 'Pause', screen: false, ...first(buttons) };
+  return { element, label: s.pause.label, screen: false, ...first(buttons) };
 }
 
-function levelComplete(game: Game, actions: OverlayActions): Card {
+function levelComplete(game: Game, actions: OverlayActions, s: Strings): Card {
   const { stats } = game;
   const level = String(game.level).padStart(2, '0');
   const gained = game.score.score - stats.scoreAtStart;
 
   const grid = div('stats');
   const entries: [string, string][] = [
-    ['Blöcke', `${String(stats.bricksDestroyed)} / ${String(stats.bricksTotal)}`],
-    ['Zeit', formatTime(stats.time)],
-    ['Multiplikator', `×${String(stats.maxCombo)}`],
-    ['Power-ups', String(stats.powerUpsCaught)],
+    [s.levelComplete.bricks, `${String(stats.bricksDestroyed)} / ${String(stats.bricksTotal)}`],
+    [s.levelComplete.time, formatTime(stats.time)],
+    [s.levelComplete.multiplier, `×${String(stats.maxCombo)}`],
+    [s.levelComplete.powerUps, String(stats.powerUpsCaught)],
   ];
   for (const [key, value] of entries) {
     const cell = div('stats__cell');
@@ -310,22 +323,22 @@ function levelComplete(game: Game, actions: OverlayActions): Card {
 
   const { element, buttons } = dialog(
     [
-      text('div', 'dialog__kicker dialog__kicker--success', `Level ${level} geschafft`),
-      text('h2', 'dialog__title num', `+ ${formatScore(gained)}`),
+      text('div', 'dialog__kicker dialog__kicker--success', s.levelComplete.title(level)),
+      text('h2', 'dialog__title num', `+ ${formatScore(gained, s.locale)}`),
       grid,
     ],
     [
       {
-        label: 'Nächstes Level',
+        label: s.levelComplete.next,
         variant: 'primary',
         icon: 'chevron-right',
         action: actions.nextLevel,
       },
-      { label: 'Hauptmenü', variant: 'ghost', icon: 'home', action: actions.toMenu },
+      { label: s.levelComplete.mainMenu, variant: 'ghost', icon: 'home', action: actions.toMenu },
     ],
     'dialog--wide',
   );
-  return { element, label: `Level ${level} geschafft`, screen: false, ...first(buttons) };
+  return { element, label: s.levelComplete.title(level), screen: false, ...first(buttons) };
 }
 
 /**
@@ -333,32 +346,33 @@ function levelComplete(game: Game, actions: OverlayActions): Card {
  * eingetragen, gibt es das Namensfeld und "Speichern" als Hauptaktion.
  */
 function gameOver(game: Game, actions: OverlayActions, context: MainContext): Card {
+  const s = context.strings;
   const level = String(game.level).padStart(2, '0');
   const score = game.score.score;
   const kicker = game.won
-    ? text('div', 'dialog__kicker dialog__kicker--success', 'Alle Level geschafft')
-    : text('div', 'dialog__kicker dialog__kicker--danger', `Game Over · Level ${level}`);
+    ? text('div', 'dialog__kicker dialog__kicker--success', s.gameOver.won)
+    : text('div', 'dialog__kicker dialog__kicker--danger', s.gameOver.kicker(level));
 
   const rank = context.savedRank === null ? rankFor(context.store.highscores, score) : null;
-  const total = String(STORAGE.highscoreCount);
-  let hint = 'Punkte';
-  if (context.savedRank !== null) hint = `Platz ${String(context.savedRank)} von ${total}.`;
-  else if (rank !== null) hint = `Platz ${String(rank)} von ${total}. Trag dich ein.`;
+  const total = STORAGE.highscoreCount;
+  let hint = s.gameOver.points;
+  if (context.savedRank !== null) hint = s.gameOver.rank(context.savedRank, total);
+  else if (rank !== null) hint = s.gameOver.rankEnter(rank, total);
 
   const content: HTMLElement[] = [
     kicker,
-    text('h2', 'dialog__title num', formatScore(score)),
+    text('h2', 'dialog__title num', formatScore(score, s.locale)),
     text('p', 'dialog__hint', hint),
   ];
 
   const again: Button = {
-    label: 'Nochmal',
+    label: s.gameOver.again,
     variant: rank === null ? 'primary' : 'secondary',
     icon: 'restart',
     action: actions.newGame,
   };
   const menuButtonSpec: Button = {
-    label: 'Menü',
+    label: s.gameOver.menu,
     variant: 'ghost',
     icon: 'home',
     action: actions.toMenu,
@@ -366,17 +380,13 @@ function gameOver(game: Game, actions: OverlayActions, context: MainContext): Ca
 
   if (rank === null) {
     const { element, buttons } = dialog(content, [again, menuButtonSpec], 'dialog--wide');
-    return { element, label: gameOverLabel(game), screen: false, ...first(buttons) };
+    return { element, label: gameOverLabel(game, s), screen: false, ...first(buttons) };
   }
 
   const form = document.createElement('form');
   form.className = 'entry';
   const id = 'entry-name';
-  const caption = text(
-    'label',
-    'entry__label',
-    `Name · max. ${String(STORAGE.nameMaxLength)} Zeichen`,
-  );
+  const caption = text('label', 'entry__label', s.gameOver.nameLabel(STORAGE.nameMaxLength));
   caption.htmlFor = id;
   const field = div('entry__field');
   const input = document.createElement('input');
@@ -410,17 +420,17 @@ function gameOver(game: Game, actions: OverlayActions, context: MainContext): Ca
   const { element } = dialog(
     content,
     [
-      { label: 'Speichern', variant: 'primary', icon: 'trophy', action: submit },
+      { label: s.gameOver.save, variant: 'primary', icon: 'trophy', action: submit },
       again,
       menuButtonSpec,
     ],
     'dialog--wide',
   );
-  return { element, label: gameOverLabel(game), screen: false, focus: input };
+  return { element, label: gameOverLabel(game, s), screen: false, focus: input };
 }
 
-function gameOverLabel(game: Game): string {
-  return game.won ? 'Alle Level geschafft' : 'Game Over';
+function gameOverLabel(game: Game, s: Strings): string {
+  return game.won ? s.gameOver.won : s.gameOver.label;
 }
 
 function dialog(

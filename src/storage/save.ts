@@ -14,6 +14,9 @@ import { AUDIO, STORAGE } from '../config';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
+/** 'system' follows the browser languages, see resolveLocale in ui/i18n.ts. */
+export type LanguageSetting = 'system' | 'en' | 'de';
+
 export interface Settings {
   sound: boolean;
   /** 0 bis 1. */
@@ -21,6 +24,7 @@ export interface Settings {
   /** null folgt der Systemeinstellung, true/false überschreibt sie. */
   reducedMotion: boolean | null;
   theme: ThemeSetting;
+  language: LanguageSetting;
 }
 
 export interface HighscoreEntry {
@@ -57,6 +61,7 @@ export function defaultSettings(): Settings {
     volume: AUDIO.defaultVolume,
     reducedMotion: null,
     theme: 'system',
+    language: 'system',
   };
 }
 
@@ -81,6 +86,9 @@ function parseSettings(value: unknown): Settings {
   }
   if (value.theme === 'system' || value.theme === 'light' || value.theme === 'dark') {
     settings.theme = value.theme;
+  }
+  if (value.language === 'system' || value.language === 'en' || value.language === 'de') {
+    settings.language = value.language;
   }
   return settings;
 }

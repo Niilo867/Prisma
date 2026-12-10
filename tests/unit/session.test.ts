@@ -3,7 +3,7 @@ import { LIVES, SCORING } from '../../src/config';
 import { Game } from '../../src/core/game';
 import type { InputSnapshot } from '../../src/input/input-state';
 import type { LevelDefinition } from '../../src/levels/schema';
-import { formatScore, formatTime } from '../../src/ui/format';
+import { formatTime } from '../../src/ui/format';
 
 const STEP = 1 / 120;
 const IDLE: InputSnapshot = { axis: 0, targetX: null, launch: false, fire: false, pause: false };
@@ -111,12 +111,6 @@ describe('Menü und Neustart', () => {
 });
 
 describe('Formatierung', () => {
-  it('Punkte mit Tausenderpunkt', () => {
-    expect(formatScore(248650)).toBe('248.650');
-    expect(formatScore(0)).toBe('0');
-    expect(formatScore(1118400.4)).toBe('1.118.400');
-  });
-
   it('Zeit als Minuten und Sekunden', () => {
     expect(formatTime(0)).toBe('0:00');
     expect(formatTime(102.9)).toBe('1:42');

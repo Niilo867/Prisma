@@ -46,7 +46,7 @@ async function open(page: Page, run: Run | null): Promise<void> {
   await page.clock.pauseAt(START + BOOT_MS);
   await page.goto('./');
   await page.clock.runFor(BOOT_MS);
-  await expect(page.getByRole('dialog', { name: 'Startmenü' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Main menu' })).toBeVisible();
 }
 
 async function shoot(page: Page, name: string): Promise<void> {
@@ -61,7 +61,7 @@ test('Startmenü', async ({ page }) => {
 test('Spielszene', async ({ page }) => {
   // Level 8 zeigt alle drei Härtegrade der Blöcke.
   await open(page, { level: 8, score: 18_450, lives: 3 });
-  await page.getByRole('button', { name: /Weiter/ }).click();
+  await page.getByRole('button', { name: /Continue/ }).click();
   await page.clock.runFor(FRAME_MS);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -77,7 +77,7 @@ test('Spielszene', async ({ page }) => {
 test('Pause', async ({ page }) => {
   // Level 10 hat das dichteste Feld; die Pause liegt halbtransparent darüber.
   await open(page, { level: 10, score: 39_800, lives: 2 });
-  await page.getByRole('button', { name: /Weiter/ }).click();
+  await page.getByRole('button', { name: /Continue/ }).click();
   await page.clock.runFor(FRAME_MS);
   await page.keyboard.press('Space');
   await page.keyboard.down('ArrowLeft');

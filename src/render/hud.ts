@@ -2,6 +2,7 @@ import { HUD, LIVES } from '../config';
 import type { Game } from '../core/game';
 import { TIMED_POWERUPS, type TimedPowerUp } from '../entities/powerup';
 import { formatScore } from '../ui/format';
+import type { Strings } from '../ui/i18n';
 import { createIcon } from '../ui/icon';
 import { ease } from './easing';
 import type { IconName } from './icons';
@@ -16,16 +17,19 @@ import type { IconName } from './icons';
  */
 export interface Hud {
   update(game: Game, dt: number, reducedMotion: boolean): void;
+  /** Relabels everything for another language; numbers follow on the next update. */
+  setStrings(strings: Strings): void;
 }
 
 export interface HudOptions {
   readonly onPause: () => void;
+  readonly strings: Strings;
 }
 
-const RINGS: Readonly<Record<TimedPowerUp, { label: string; icon: IconName; color: string }>> = {
-  wide: { label: 'Breites Paddle', icon: 'powerup-wide', color: 'var(--color-blue-500)' },
-  laser: { label: 'Laser', icon: 'powerup-laser', color: 'var(--color-red-500)' },
-  slow: { label: 'Slow Motion', icon: 'powerup-slow', color: 'var(--color-green-500)' },
+const RINGS: Readonly<Record<TimedPowerUp, { icon: IconName; color: string }>> = {
+  wide: { icon: 'powerup-wide', color: 'var(--color-blue-500)' },
+  laser: { icon: 'powerup-laser', color: 'var(--color-red-500)' },
+  slow: { icon: 'powerup-slow', color: 'var(--color-green-500)' },
 };
 
 export function createHud(container: HTMLElement, options: HudOptions): Hud {
@@ -33,16 +37,18 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
   container.removeAttribute('aria-live');
   container.replaceChildren();
 
-  const score = group(container, 'Score', 'hud__group--score');
+  let strings = options.strings;
+
+  const score = group(container, 'hud__group--score');
   const scoreValue = value(score, 'hud__score num');
   const comboValue = value(score, 'hud__combo num');
 
-  const livesGroup = group(container, 'Leben', 'hud__group--lives');
+  const livesGroup = group(container, 'hud__group--lives');
   const lifeRow = document.createElement('div');
   lifeRow.className = 'hud__lives';
   livesGroup.append(lifeRow);
 
-  const levelGroup = group(container, 'Level', 'hud__group--level');
+  const levelGroup = group(container, 'hud__group--level');
   const levelValue = value(levelGroup, 'hud__level num');
 
   const tools = document.createElement('div');
@@ -56,7 +62,6 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
     ring.className = 'ring';
     ring.hidden = true;
     ring.setAttribute('role', 'img');
-    ring.setAttribute('aria-label', look.label);
     ring.style.setProperty('--ring-color', look.color);
     ring.append(createIcon(look.icon, 'ring__icon'));
     tools.append(ring);
@@ -66,7 +71,6 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
   const pause = document.createElement('button');
   pause.type = 'button';
   pause.className = 'btn btn--icon hud__pause';
-  pause.setAttribute('aria-label', 'Pause');
   pause.append(createIcon('pause'));
   pause.addEventListener('click', () => {
     options.onPause();
@@ -91,7 +95,28 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
   /** Gesamtdauer je Ring: wächst bei Verlängerung, damit der Ring nicht überläuft. */
   const totals: Record<TimedPowerUp, number> = { wide: 0, laser: 0, slow: 0 };
 
+  /** Static labels: captions, ring names, pause button. */
+  const applyStrings = (): void => {
+    const hud = strings.hud;
+    setCaption(score, hud.score);
+    setCaption(livesGroup, hud.lives);
+    setCaption(levelGroup, hud.level);
+    for (const [kind, ring] of rings) ring.setAttribute('aria-label', hud[kind]);
+    pause.setAttribute('aria-label', hud.pause);
+  };
+  applyStrings();
+
   return {
+    setStrings(next) {
+      if (next === strings) return;
+      strings = next;
+      applyStrings();
+      // Numbers and the lives label are rewritten on the next update.
+      lastScoreText = '';
+      lastLives = -1;
+      lastLevel = -1;
+    },
+
     update(game, dt, reducedMotion) {
       // Score: in 300 ms mit --ease zum Ziel, bei Reduced Motion sofort.
       const target = game.score.score;
@@ -103,7 +128,7 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
       countAge += dt;
       const progress = reducedMotion ? 1 : Math.min(countAge / HUD.scoreCountDuration, 1);
       shownScore = countFrom + (countTarget - countFrom) * ease(progress);
-      const scoreText = formatScore(shownScore);
+      const scoreText = formatScore(shownScore, strings.locale);
       if (scoreText !== lastScoreText) {
         scoreValue.textContent = scoreText;
         lastScoreText = scoreText;
@@ -118,11 +143,11 @@ export function createHud(container: HTMLElement, options: HudOptions): Hud {
       const lives = game.score.lives;
       const level = game.level;
       if (lives !== lastLives) {
-        renderLives(lifeRow, lives, lastLives, reducedMotion);
+        renderLives(lifeRow, lives, lastLives, reducedMotion, strings);
       }
       if (level !== lastLevel) levelValue.textContent = String(level).padStart(2, '0');
       if (lives !== lastLives || level !== lastLevel) {
-        status.textContent = `Level ${String(level)}, ${String(lives)} Leben`;
+        status.textContent = strings.hud.status(level, lives);
         lastLives = lives;
         lastLevel = level;
       }
@@ -162,6 +187,7 @@ function renderLives(
   lives: number,
   before: number,
   reducedMotion: boolean,
+  strings: Strings,
 ): void {
   const slots = Math.min(Math.max(LIVES.start, lives), LIVES.max);
   row.replaceChildren();
@@ -177,18 +203,22 @@ function renderLives(
     }
     row.append(dot);
   }
-  row.setAttribute('aria-label', `${String(lives)} Leben`);
+  row.setAttribute('aria-label', strings.hud.livesLabel(lives));
 }
 
-function group(container: HTMLElement, label: string, modifier: string): HTMLElement {
+function group(container: HTMLElement, modifier: string): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className = `hud__group ${modifier}`;
   const caption = document.createElement('span');
   caption.className = 'hud__label';
-  caption.textContent = label;
   wrapper.append(caption);
   container.append(wrapper);
   return wrapper;
+}
+
+function setCaption(group: HTMLElement, label: string): void {
+  const caption = group.querySelector('.hud__label');
+  if (caption) caption.textContent = label;
 }
 
 function value(parent: HTMLElement, className: string): HTMLElement {

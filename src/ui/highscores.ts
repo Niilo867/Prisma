@@ -1,6 +1,7 @@
 import { STORAGE } from '../config';
 import type { HighscoreEntry } from '../storage/save';
 import { formatScore } from './format';
+import type { Strings } from './i18n';
 import { pageHeader } from './settings';
 
 /** Die ersten drei Plätze tragen die Akzentfarbe. */
@@ -14,29 +15,32 @@ export function createHighscoresView(
   highscores: readonly HighscoreEntry[],
   highlightRank: number | null,
   onBack: () => void,
+  strings: Strings,
 ): { element: HTMLElement; focus: HTMLElement } {
+  const s = strings.highscores;
   const element = document.createElement('div');
   element.className = 'page';
   const back = pageHeader(
     element,
-    'Highscores',
+    s.title,
+    strings.settings.back,
     onBack,
-    `Lokal · Top ${String(STORAGE.highscoreCount)}`,
+    s.aside(STORAGE.highscoreCount),
   );
 
   const table = document.createElement('div');
   table.className = 'scores';
   table.setAttribute('role', 'table');
-  table.setAttribute('aria-label', 'Highscores');
+  table.setAttribute('aria-label', s.title);
 
   table.append(
-    row(['#', 'Name', 'Level', 'Punkte'], 'scores__row scores__row--head', 'columnheader'),
+    row([s.rank, s.name, s.level, s.score], 'scores__row scores__row--head', 'columnheader'),
   );
 
   if (highscores.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'scores__empty';
-    empty.textContent = 'Noch keine Einträge. Spiel eine Runde.';
+    empty.textContent = s.empty;
     table.append(empty);
   }
 
@@ -47,7 +51,12 @@ export function createHighscoresView(
     if (rank === highlightRank) classes.push('scores__row--new');
     table.append(
       row(
-        [String(rank), entry.name, String(entry.level).padStart(2, '0'), formatScore(entry.score)],
+        [
+          String(rank),
+          entry.name,
+          String(entry.level).padStart(2, '0'),
+          formatScore(entry.score, strings.locale),
+        ],
         classes.join(' '),
         'cell',
       ),

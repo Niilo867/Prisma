@@ -17,6 +17,7 @@ import { watchMotion } from './render/motion';
 import { renderFrame } from './render/renderer';
 import { controlTheme, watchTheme } from './render/theme';
 import { SaveStore, type KeyValueStore, type Settings } from './storage/save';
+import { resolveLocale, stringsFor, type Strings } from './ui/i18n';
 import { createOverlays } from './ui/overlays';
 
 /** localStorage kann schon beim Zugriff werfen (Safari privat, gesperrte Cookies). */
@@ -56,17 +57,33 @@ function boot(): void {
 
   const synth = new Synth(store.settings.volume, store.settings.sound);
 
+  /** Language from the setting, or from the browser when it says "system". */
+  const currentStrings = (): Strings =>
+    stringsFor(resolveLocale(store.settings.language, navigator.languages));
+  let strings = currentStrings();
+  const applyLanguage = (): void => {
+    document.documentElement.lang = strings.locale;
+    canvas.setAttribute('aria-label', strings.playfield);
+  };
+  applyLanguage();
+
   /** Speichern und sofort anwenden: Einstellungen wirken ohne Neustart. */
   const changeSettings = (patch: Partial<Settings>): void => {
     store.updateSettings(patch);
     synth.setVolume(store.settings.volume, store.settings.sound);
     if (patch.theme !== undefined) setTheme(store.settings.theme);
     if (patch.reducedMotion !== undefined) motion.setOverride(store.settings.reducedMotion);
+    if (patch.language !== undefined) {
+      strings = currentStrings();
+      applyLanguage();
+      hud.setStrings(strings);
+    }
   };
   const hud = createHud(header, {
     onPause: () => {
       input.trigger('pause');
     },
+    strings,
   });
   const overlays = createOverlays(
     stage,
@@ -102,6 +119,7 @@ function boot(): void {
       resetProgress: () => {
         store.saveRun(null);
       },
+      strings: () => strings,
     },
   );
   const clock = new FixedTimestepClock();
@@ -133,6 +151,14 @@ function boot(): void {
     window.addEventListener(type, unlockAudio, { capture: true, passive: true });
   }
   window.addEventListener('blur', suspend);
+
+  // "System" follows the browser, also when its language changes mid-game.
+  window.addEventListener('languagechange', () => {
+    if (store.settings.language !== 'system') return;
+    strings = currentStrings();
+    applyLanguage();
+    hud.setStrings(strings);
+  });
 
   let levelStats = game.stats;
 

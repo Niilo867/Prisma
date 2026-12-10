@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-theme="light">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
     <title>PRISMA</title>
-    <meta name="description" content="PRISMA — Breakout im Browser. Offline spielbar." />
+    <meta name="description" content="PRISMA — Breakout in the browser. Playable offline." />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
@@ -39,6 +39,20 @@
               ? settings.reducedMotion
               : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (reduce) root.setAttribute('data-reduced-motion', '');
+          // Same rule as resolveLocale in src/ui/i18n.ts: setting, then browser, else English.
+          var lang = settings.language;
+          if (lang !== 'en' && lang !== 'de') {
+            lang = 'en';
+            var preferred = navigator.languages || [navigator.language || ''];
+            for (var i = 0; i < preferred.length; i++) {
+              var primary = String(preferred[i]).toLowerCase().split('-')[0];
+              if (primary === 'en' || primary === 'de') {
+                lang = primary;
+                break;
+              }
+            }
+          }
+          root.lang = lang;
         } catch (e) {
           /* Bootstrap darf das Spiel nie blockieren */
         }
@@ -49,7 +63,7 @@
     <div id="app">
       <header id="hud" aria-live="polite"></header>
       <main id="stage">
-        <canvas id="game" width="600" height="800" aria-label="Spielfeld"></canvas>
+        <canvas id="game" width="600" height="800" aria-label="Playfield"></canvas>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>

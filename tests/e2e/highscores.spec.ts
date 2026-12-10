@@ -17,8 +17,8 @@ test('high score names are not cut off on a small phone', async ({ page }) => {
     run: null,
   });
   await page.goto('./');
-  await expect(dialog(page, 'Startmenü')).toBeVisible();
-  await page.getByRole('button', { name: /Highscores/ }).click();
+  await expect(dialog(page, 'Main menu')).toBeVisible();
+  await page.getByRole('button', { name: /High scores/ }).click();
 
   const cells = page.locator('.scores__row:not(.scores__row--head) .scores__name');
   await expect(cells).toHaveText(names);

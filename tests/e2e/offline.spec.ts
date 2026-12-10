@@ -16,8 +16,8 @@ test('Nach dem ersten Besuch läuft das Spiel offline', async ({ page, context }
 
   await context.setOffline(true);
   await page.reload();
-  await expect(dialog(page, 'Startmenü')).toBeVisible();
-  await page.getByRole('button', { name: /Spielen/ }).click();
+  await expect(dialog(page, 'Main menu')).toBeVisible();
+  await page.getByRole('button', { name: /Play/ }).click();
   await expect(page.locator('.hud__level')).toHaveText('01');
 });
 

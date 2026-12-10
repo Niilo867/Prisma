@@ -4,36 +4,36 @@ test('Startmenü erscheint mit Spielfeld und HUD', async ({ page }) => {
   await openMenu(page);
 
   await expect(page.getByRole('heading', { name: 'PRISMA' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Spielen/ })).toBeFocused();
-  await expect(page.getByLabel('Spielfeld')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Play/ })).toBeFocused();
+  await expect(page.getByLabel('Playfield')).toBeVisible();
 });
 
 test('Spiel starten, pausieren, fortsetzen und zurück ins Menü', async ({ page }) => {
   await openMenu(page);
-  await page.getByRole('button', { name: /Spielen/ }).click();
+  await page.getByRole('button', { name: /Play/ }).click();
 
   // Im Spiel ist kein Overlay offen, das HUD zeigt den Start.
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.hud__level')).toHaveText('01');
-  await expect(page.getByLabel('3 Leben')).toBeVisible();
+  await expect(page.getByLabel('3 lives')).toBeVisible();
 
   await page.keyboard.press('Space');
   await page.keyboard.press('Escape');
   await expect(dialog(page, 'Pause')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Pausiert' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Der Pause-Knopf im HUD ist der Weg auf dem Handy.
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(dialog(page, 'Pause')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Hauptmenü' }).click();
-  await expect(dialog(page, 'Startmenü')).toBeVisible();
+  await page.getByRole('button', { name: 'Main menu' }).click();
+  await expect(dialog(page, 'Main menu')).toBeVisible();
   // Der laufende Durchgang wird angeboten.
-  await expect(page.getByRole('button', { name: /Weiter\s*Level 1/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Neues Spiel/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Continue\s*Level 1/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /New game/ })).toBeVisible();
 });
 
 test('Fortschritt übersteht ein Neuladen', async ({ page }) => {
@@ -42,8 +42,8 @@ test('Fortschritt übersteht ein Neuladen', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.reload();
-  await expect(dialog(page, 'Startmenü')).toBeVisible();
-  await page.getByRole('button', { name: /Weiter\s*Level 1/ }).click();
+  await expect(dialog(page, 'Main menu')).toBeVisible();
+  await page.getByRole('button', { name: /Continue\s*Level 1/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.hud__level')).toHaveText('01');
 });
@@ -51,7 +51,7 @@ test('Fortschritt übersteht ein Neuladen', async ({ page }) => {
 test('Spielfeld passt ohne Scrollen in den Viewport', async ({ page }) => {
   await openMenu(page);
 
-  const box = await page.getByLabel('Spielfeld').boundingBox();
+  const box = await page.getByLabel('Playfield').boundingBox();
   const viewport = page.viewportSize();
   expect(box).not.toBeNull();
   expect(viewport).not.toBeNull();

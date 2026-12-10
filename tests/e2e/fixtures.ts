@@ -32,7 +32,7 @@ export function dialog(page: Page, name: string | RegExp): Locator {
 /** Startseite laden und warten, bis das Menü steht. */
 export async function openMenu(page: Page): Promise<void> {
   await page.goto('./');
-  await expect(dialog(page, 'Startmenü')).toBeVisible();
+  await expect(dialog(page, 'Main menu')).toBeVisible();
 }
 
 /** Legt einen Spielstand an, bevor das Spiel startet. */

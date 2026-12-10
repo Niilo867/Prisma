@@ -1,8 +1,9 @@
-import type { Settings, ThemeSetting } from '../storage/save';
+import type { LanguageSetting, Settings, ThemeSetting } from '../storage/save';
+import { LANGUAGE_NAMES, LOCALES, type Strings } from './i18n';
 import { createIcon } from './icon';
 
 /**
- * Einstellungen (Design 6.6): Sound, Lautstärke, Reduced Motion, Theme. Jede
+ * Einstellungen (Design 6.6): Sound, Lautstärke, Reduced Motion, Theme, Sprache. Jede
  * Änderung geht sofort an `onChange` und wird dort gespeichert und angewendet —
  * es gibt keinen "Übernehmen"-Button, wie im Design.
  */
@@ -20,49 +21,59 @@ export interface SettingsOptions {
   readonly hasProgress: boolean;
   readonly onResetProgress: () => void;
   readonly onBack: () => void;
+  readonly strings: Strings;
 }
 
-const THEMES: readonly { value: ThemeSetting; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Hell' },
-  { value: 'dark', label: 'Dunkel' },
-];
+interface Option<T extends string> {
+  readonly value: T;
+  readonly label: string;
+}
 
 const PERCENT = 100;
 
 export function createSettingsView(options: SettingsOptions): SettingsView {
-  const { settings, onChange } = options;
+  const { settings, onChange, strings } = options;
+  const s = strings.settings;
   const element = document.createElement('div');
   element.className = 'page';
 
-  const back = pageHeader(element, 'Einstellungen', options.onBack);
+  const back = pageHeader(element, s.title, s.back, options.onBack);
+
+  const themes: readonly Option<ThemeSetting>[] = [
+    { value: 'system', label: s.themeSystem },
+    { value: 'light', label: s.themeLight },
+    { value: 'dark', label: s.themeDark },
+  ];
+  // Language names stay in their own language, so the way back is always readable.
+  const languages: readonly Option<LanguageSetting>[] = [
+    { value: 'system', label: s.languageSystem },
+    ...LOCALES.map((locale) => ({ value: locale, label: LANGUAGE_NAMES[locale] })),
+  ];
 
   const list = document.createElement('div');
   list.className = 'settings';
 
-  const volume = slider('Lautstärke', 'Gilt für alle Effekte', settings.volume, (value) => {
+  const volume = slider(s.volume, s.volumeHint, settings.volume, (value) => {
     onChange({ volume: value });
   });
   volume.input.disabled = !settings.sound;
 
   list.append(
-    toggle('Sound', 'Aufprall, Zerstörung, Power-up', settings.sound, (on) => {
+    toggle(s.sound, s.soundHint, settings.sound, (on) => {
       volume.input.disabled = !on;
       onChange({ sound: on });
     }),
     volume.row,
-    toggle(
-      'Reduced Motion',
-      'Partikel und Trail aus, Übergänge auf 1 ms',
-      options.reducedMotion,
-      (on) => {
-        onChange({ reducedMotion: on });
-      },
-    ),
-    segment('Theme', 'System folgt der Einstellung des Geräts', settings.theme, (value) => {
+    toggle(s.reducedMotion, s.reducedMotionHint, options.reducedMotion, (on) => {
+      onChange({ reducedMotion: on });
+    }),
+    segment(s.theme, s.themeHint, themes, settings.theme, (value) => {
       onChange({ theme: value });
     }),
-    resetRow(options.hasProgress, options.onResetProgress),
+    segment(s.language, s.languageHint, languages, settings.language, (value) => {
+      onChange({ language: value });
+    }),
+    resetRow(options.hasProgress, options.onResetProgress, strings),
   );
 
   element.append(list);
@@ -74,42 +85,40 @@ export function createSettingsView(options: SettingsOptions): SettingsView {
  * der zweite löscht. Kein Browser-Dialog, der das Spiel blockiert und auf dem Handy
  * fremd aussieht. Highscores bleiben, sie sind Geschichte, kein Fortschritt.
  */
-function resetRow(hasProgress: boolean, onReset: () => void): HTMLElement {
+function resetRow(hasProgress: boolean, onReset: () => void, strings: Strings): HTMLElement {
+  const s = strings.settings;
   const row = document.createElement('div');
   row.className = 'settings__row';
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn--secondary btn--compact';
-  button.textContent = 'Zurücksetzen';
+  button.textContent = s.reset;
   button.disabled = !hasProgress;
 
-  const description = label(
-    'Fortschritt',
-    hasProgress ? 'Weiter beginnt danach wieder bei Level 1' : 'Kein Spiel zum Fortsetzen',
-  );
+  const description = label(s.progress, hasProgress ? s.progressHint : s.noProgress);
 
   let armed = false;
   button.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      button.textContent = 'Wirklich zurücksetzen?';
+      button.textContent = s.resetConfirm;
       button.classList.add('btn--danger');
       return;
     }
     onReset();
     armed = false;
-    button.textContent = 'Zurückgesetzt';
+    button.textContent = s.resetDone;
     button.classList.remove('btn--danger');
     button.disabled = true;
     const hint = description.querySelector('.settings__hint');
-    if (hint) hint.textContent = 'Kein Spiel zum Fortsetzen';
+    if (hint) hint.textContent = s.noProgress;
   });
   // Wer woanders hinklickt, hat es sich anders überlegt.
   button.addEventListener('blur', () => {
     if (!armed) return;
     armed = false;
-    button.textContent = 'Zurücksetzen';
+    button.textContent = s.reset;
     button.classList.remove('btn--danger');
   });
 
@@ -121,6 +130,7 @@ function resetRow(hasProgress: boolean, onReset: () => void): HTMLElement {
 export function pageHeader(
   page: HTMLElement,
   title: string,
+  backLabel: string,
   onBack: () => void,
   aside?: string,
 ): HTMLButtonElement {
@@ -130,7 +140,7 @@ export function pageHeader(
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'btn btn--icon';
-  back.setAttribute('aria-label', 'Zurück');
+  back.setAttribute('aria-label', backLabel);
   back.append(createIcon('close'));
   back.addEventListener('click', onBack);
 
@@ -229,11 +239,12 @@ function slider(
   return { row, input };
 }
 
-function segment(
+function segment<T extends string>(
   title: string,
   description: string,
-  initial: ThemeSetting,
-  onSelect: (value: ThemeSetting) => void,
+  options: readonly Option<T>[],
+  initial: T,
+  onSelect: (value: T) => void,
 ): HTMLElement {
   const row = document.createElement('div');
   row.className = 'settings__row settings__row--block';
@@ -243,7 +254,7 @@ function segment(
   group.setAttribute('role', 'radiogroup');
   group.setAttribute('aria-label', title);
 
-  const buttons = THEMES.map(({ value, label: text }) => {
+  const buttons = options.map(({ value, label: text }) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'segment__option';

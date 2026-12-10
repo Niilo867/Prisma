@@ -1,8 +1,16 @@
-const numbers = new Intl.NumberFormat('de-DE');
+import type { Locale } from './i18n';
 
-/** Punkte mit deutschem Tausenderpunkt: 248.650. */
-export function formatScore(value: number): string {
-  return numbers.format(Math.round(value));
+/** One formatter per language, created on first use. */
+const numbers = new Map<Locale, Intl.NumberFormat>();
+
+/** Score with the language's thousands separator: 248,650 or 248.650. */
+export function formatScore(value: number, locale: Locale): string {
+  let format = numbers.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale === 'de' ? 'de-DE' : 'en-US');
+    numbers.set(locale, format);
+  }
+  return format.format(Math.round(value));
 }
 
 /** Minuten:Sekunden wie im Design (1:42). */

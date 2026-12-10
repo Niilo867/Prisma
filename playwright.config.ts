@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(PORT)}/`,
     trace: 'retain-on-failure',
+    // English UI by default; tests/e2e/language.spec.ts covers German.
+    locale: 'en-US',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

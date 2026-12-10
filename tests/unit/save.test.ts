@@ -57,7 +57,22 @@ describe('parseSave', () => {
         settings: { sound: false, volume: 3, reducedMotion: 'ja', theme: 'dark' },
       }),
     );
-    expect(save.settings).toEqual({ sound: false, volume: 1, reducedMotion: null, theme: 'dark' });
+    expect(save.settings).toEqual({
+      sound: false,
+      volume: 1,
+      reducedMotion: null,
+      theme: 'dark',
+      language: 'system',
+    });
+  });
+
+  it('keeps a valid language and drops an unknown one', () => {
+    const read = (language: unknown) =>
+      parseSave(JSON.stringify({ settings: { language } })).settings.language;
+    expect(read('de')).toBe('de');
+    expect(read('en')).toBe('en');
+    expect(read('fr')).toBe('system');
+    expect(read(42)).toBe('system');
   });
 
   it('ein kaputter Highscore kostet nur sich selbst', () => {

@@ -24,8 +24,8 @@ export default defineConfig({
       manifest: {
         name: 'PRISMA',
         short_name: 'PRISMA',
-        description: 'Breakout im Browser. Offline spielbar.',
-        lang: 'de',
+        description: 'Breakout in the browser. Playable offline.',
+        lang: 'en',
         start_url: './',
         scope: './',
         display: 'standalone',
