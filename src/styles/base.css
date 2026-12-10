@@ -917,6 +917,27 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* On phones the fixed columns took all but ~40px, so names were cut to "M…".
+   Narrower fixed columns keep the rows aligned and leave the name ~100px. */
+@media (max-width: 480px) {
+  .scores__row {
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .scores__rank {
+    width: 24px;
+  }
+
+  .scores__level {
+    width: 44px;
+  }
+
+  .scores__score {
+    width: 76px;
+  }
+}
+
 .scores__row--head .scores__level,
 .scores__row--head .scores__score,
 .scores__row--head .scores__rank {
